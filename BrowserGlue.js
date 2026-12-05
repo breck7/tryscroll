@@ -1,7 +1,46 @@
 const { Particle } = require("scrollsdk/products/Particle.js")
-const { HandParsersProgram } = require("scrollsdk/products/Parsers.js")
 const { AbstractParticleComponentParser } = require("scrollsdk/products/ParticleComponentFramework.node.js")
-const { LocalStorageKeys, UrlKeys } = require("./components/Types.js")
+const { LocalStorageKeys } = require("./components/Types.js")
+
+const decodeUrlComponent = (value) => {
+  try {
+    return decodeURIComponent(value)
+  } catch (err) {
+    return value
+  }
+}
+
+const interpretDecodedHash = (decoded) => {
+  const firstLine = decoded.split("\n", 1)[0]
+  if (firstLine === "scroll") {
+    const node = new Particle(decoded).getParticle("scroll")
+    return { type: "scroll", text: node ? node.subparticlesToString() : "" }
+  }
+  if (decoded.startsWith("url ")) {
+    return { type: "url", url: firstLine.slice(4) }
+  }
+  return { type: "verbatim", text: decoded }
+}
+
+const interpretQuery = (queryBody) => {
+  if (queryBody.startsWith("scroll=")) {
+    return { type: "scroll", text: new URLSearchParams(queryBody).get("scroll") ?? "" }
+  }
+  if (queryBody.startsWith("url=")) {
+    return { type: "url", url: new URLSearchParams(queryBody).get("url") ?? "" }
+  }
+  return { type: "verbatim", text: decodeUrlComponent(queryBody) }
+}
+
+// Hash wins when both are present. Detects legacy scroll= / url= links tightly,
+// otherwise the fragment is editor text verbatim.
+const parseUrlPayload = (hash = "", search = "") => {
+  const hashBody = hash.startsWith("#") ? hash.slice(1) : hash
+  if (hashBody !== "") return interpretDecodedHash(decodeUrlComponent(hashBody))
+  const queryBody = search.startsWith("?") ? search.slice(1) : search
+  if (queryBody !== "") return interpretQuery(queryBody)
+  return { type: "empty" }
+}
 
 const DEFAULT_PROGRAM = String.raw`title Write once. Watch it come alive.
 printTitle
@@ -19,7 +58,7 @@ datatable
  barchart
   title Scroll releases per year
   subtitle Try changing 388 to 100.
-  caption Through version 180.2.0 (September 29, 2026).
+  caption Through version 180.3.0 (December 1, 2026).
   x year
   y releases
   width 600
@@ -32,7 +71,7 @@ datatable
   2023 94
   2024 388
   2025 70
-  2026 6
+  2026 7
 
 ***
 
@@ -78,48 +117,28 @@ css
 `
 
 class BrowserGlue extends AbstractParticleComponentParser {
-  async fetchAndLoadScrollCodeFromUrlCommand(url) {
-    const code = await this.fetchText(url)
-    return code
-  }
-
-  async fetchText(url) {
-    const result = await fetch(url)
-    const text = await result.text()
-    return text
-  }
-
   getFromLocalStorage() {
     return localStorage.getItem(LocalStorageKeys.scroll)
   }
 
-  // Convert ?scroll=code or ?url=link into the hash deep link format
-  queryToHash() {
-    const params = new URLSearchParams(window.location.search)
-    const scroll = params.get(UrlKeys.scroll)
-    const url = params.get(UrlKeys.url)
-    if (scroll === null && url === null) return
-    const particle = url !== null ? `${UrlKeys.url} ${url}` : `${UrlKeys.scroll}\n` + scroll.replace(/^/gm, " ")
-    history.replaceState("", document.title, window.location.pathname + "#" + encodeURIComponent(particle))
+  async fetchText(url) {
+    const result = await fetch(url)
+    return result.text()
   }
 
   async fetchCode() {
-    this.queryToHash()
-    const hash = this.willowBrowser.getHash().substr(1)
-    const deepLink = new Particle(decodeURIComponent(hash))
-    const fromUrl = deepLink.get(UrlKeys.url)
-    const code = deepLink.getParticle(UrlKeys.scroll)
+    const payload = parseUrlPayload(window.location.hash, window.location.search)
+    let code = ""
+    if (payload.type === "url") code = await this.fetchText(payload.url)
+    else if (payload.type === "scroll" || payload.type === "verbatim") code = payload.text
+    else {
+      const localStorageCode = this.getFromLocalStorage()
+      if (localStorageCode) return localStorageCode
+      return DEFAULT_PROGRAM
+    }
 
-    // Clear hash
-    history.pushState("", document.title, window.location.pathname)
-
-    if (fromUrl) return this.fetchAndLoadScrollCodeFromUrlCommand(fromUrl)
-    if (code) return code.subparticlesToString()
-
-    const localStorageCode = this.getFromLocalStorage()
-    if (localStorageCode) return localStorageCode
-
-    return DEFAULT_PROGRAM
+    history.replaceState("", document.title, window.location.pathname + "#" + encodeURIComponent(code))
+    return code
   }
 
   async init(parsersCode) {
@@ -131,4 +150,4 @@ class BrowserGlue extends AbstractParticleComponentParser {
   }
 }
 
-module.exports = { BrowserGlue }
+module.exports = { BrowserGlue, parseUrlPayload, decodeUrlComponent }

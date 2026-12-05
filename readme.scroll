@@ -11,6 +11,12 @@ public/screenshot.png
 This folder contains a simple web editor for trying Scroll. You can write Scroll and see the rendered HTML in realtime. You can try Scroll without downloading the Scroll command line app.
  https://scroll.surf Scroll command line app
  
+
+? How do share links work?
+Everything after the `#` in the URL, or if that's empty everything after the `?`, is decoded and loaded verbatim into the editor. If both are present, the hash wins. After a URL load, the address bar is upgraded to `#` plus `encodeURIComponent` of the editor text, which is also the format of the share link in the header.
+
+Legacy links still work and are upgraded on load: `?scroll=CODE`, an old share hash whose first line is `scroll` with an indented body, `?url=LINK`, and `#url LINK`. Those last two fetch the remote file into the editor, then upgrade the hash the same way.
+
 # Maintenance Notes
 
 ? How do I run the tests?

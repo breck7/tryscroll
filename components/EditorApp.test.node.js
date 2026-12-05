@@ -5,6 +5,7 @@ const path = require("path")
 const { ScrollFileSystem } = require("scrollsdk/products/ScrollFileSystem.js")
 const parsersParser = require("scrollsdk/products/parsers.nodejs.js")
 const { EditorApp } = require("./EditorApp.js")
+const { parseUrlPayload, decodeUrlComponent } = require("../BrowserGlue.js")
 const parsersCode = new ScrollFileSystem(undefined, path.join(path.dirname(require.resolve("scroll/package.json")), "parsers")).defaultParserCode
 
 const testParticles = {}
@@ -21,6 +22,62 @@ testParticles.EditorApp = async (areEqual) => {
 	const app = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
 	areEqual(!!app, true)
 	areEqual((await app.scrollFileEditor.scrollToHtml("title Test\nprintTitle")).includes("Test"), true, "compiles Scroll to HTML")
+}
+
+
+testParticles.urlHashIsVerbatim = async (areEqual) => {
+	const source = "title Test\nprintTitle"
+	const app = await EditorApp.setupApp(source, parsersCode)
+	areEqual(app.urlHash, "#" + encodeURIComponent(source), "share hash is the editor text, encoded")
+}
+
+testParticles.parseUrlPayload = (areEqual) => {
+	const verbatim = (hash, search, text, label) => {
+		const parsed = parseUrlPayload(hash, search)
+		areEqual(parsed.type, "verbatim", label + " type")
+		areEqual(parsed.text, text, label)
+	}
+
+	verbatim("#hello%20world", "", "hello world", "hash is decoded verbatim")
+	verbatim("", "?foo%20bar", "foo bar", "query is decoded verbatim when hash is empty")
+	verbatim("#from-hash", "?from-query", "from-hash", "hash wins over query")
+	const multiline = "line one\nline two\n# heading"
+	verbatim("#" + encodeURIComponent(multiline), "", multiline, "multiline hash decodes exactly")
+	verbatim("", "?" + encodeURIComponent(multiline), multiline, "multiline query decodes exactly")
+	verbatim("#from-hash", "?scroll=" + encodeURIComponent("ignored"), "from-hash", "hash wins over a legacy scroll query")
+	areEqual(parseUrlPayload("#", "?fallback").type, "verbatim")
+	areEqual(parseUrlPayload("#", "?fallback").text, "fallback", "empty hash body falls through to query")
+	areEqual(parseUrlPayload("", "").type, "empty", "empty url has no editor text")
+	areEqual(decodeUrlComponent("%E0%A4%A"), "%E0%A4%A", "invalid percent-encoding is kept as-is")
+
+	const queryScroll = parseUrlPayload("", "?scroll=" + encodeURIComponent("title Hello\nprintTitle"))
+	areEqual(queryScroll.type, "scroll", "?scroll= is legacy")
+	areEqual(queryScroll.text, "title Hello\nprintTitle", "?scroll= extracts the code")
+
+	const oldShare = encodeURIComponent("scroll\n title Hello\n printTitle")
+	const hashScroll = parseUrlPayload("#" + oldShare, "")
+	areEqual(hashScroll.type, "scroll", "old share hash is legacy")
+	areEqual(hashScroll.text, "title Hello\nprintTitle", "old share hash un-indents the body")
+
+	const onlyCue = parseUrlPayload("#" + encodeURIComponent("scroll"), "")
+	areEqual(onlyCue.type, "scroll", "hash whose only line is scroll is legacy")
+	areEqual(onlyCue.text, "", "a bare scroll cue has an empty body")
+
+	const queryUrl = parseUrlPayload("", "?url=" + encodeURIComponent("https://scroll.surf/tutorial.scroll"))
+	areEqual(queryUrl.type, "url", "?url= is legacy")
+	areEqual(queryUrl.url, "https://scroll.surf/tutorial.scroll", "?url= extracts the link")
+
+	const hashUrl = parseUrlPayload("#" + encodeURIComponent("url https://scroll.surf/tutorial.scroll"), "")
+	areEqual(hashUrl.type, "url", "#url LINK is legacy")
+	areEqual(hashUrl.url, "https://scroll.surf/tutorial.scroll", "#url extracts the link")
+
+	// Tight detection: these look similar but must stay verbatim.
+	verbatim("#" + encodeURIComponent("scroll is a language"), "", "scroll is a language", "first line starting with 'scroll ' is verbatim")
+	verbatim("#scrolling", "", "scrolling", "first line 'scrolling' is verbatim")
+	verbatim("#url", "", "url", "hash 'url' with no space is verbatim")
+	verbatim("#url=", "", "url=", "hash 'url=' with no space is verbatim")
+	verbatim("", "?scrolling=x", "scrolling=x", "query 'scrolling=' is verbatim")
+	verbatim("", "?url", "url", "query 'url' without '=' is verbatim")
 }
 
 module.exports = { testParticles }

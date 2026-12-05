@@ -11,7 +11,7 @@ const { ScrollFileEditor } = require("./ScrollFileEditor.js")
 const { EditorHandleComponent } = require("./EditorHandle.js")
 const { BrandComponent, ViewToggleComponent, ThemeToggleComponent } = require("./TopBar.js")
 const { ShowcaseComponent } = require("./Showcase.js")
-const { LocalStorageKeys, UrlKeys } = require("./Types.js")
+const { LocalStorageKeys } = require("./Types.js")
 
 class githubTriangleComponent extends AbstractParticleComponentParser {
   githubLink = `https://github.com/breck7/tryscroll`
@@ -188,9 +188,7 @@ class EditorApp extends AbstractParticleComponentParser {
   }
 
   get urlHash() {
-    const particle = new Particle()
-    particle.appendLineAndSubparticles(UrlKeys.scroll, this.bufferValue ?? "")
-    return "#" + encodeURIComponent(particle.asString)
+    return "#" + encodeURIComponent(this.bufferValue ?? "")
   }
 
   _getKeyboardShortcuts() {
