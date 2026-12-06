@@ -34,6 +34,23 @@ class ViewToggleComponent extends AbstractParticleComponentParser {
   }
 }
 
+class EditorToggleComponent extends AbstractParticleComponentParser {
+  toStumpCode() {
+    return `button Hide editor
+ class EditorToggle
+ title Hide the editor (e)
+ clickCommand toggleEditorCommand`
+  }
+
+  toggleEditorCommand() {
+    this.root.toggleEditorCommand()
+  }
+
+  particleComponentDidMount() {
+    if (this.root.applyEditorVisibility) this.root.applyEditorVisibility()
+  }
+}
+
 class ThemeToggleComponent extends AbstractParticleComponentParser {
   toStumpCode() {
     return `button ☾
@@ -58,9 +75,10 @@ class TopBarComponent extends AbstractParticleComponentParser {
       ViewToggleComponent,
       ShareComponent,
       ExportComponent,
+      EditorToggleComponent,
       ThemeToggleComponent,
     })
   }
 }
 
-module.exports = { TopBarComponent, BrandComponent, ViewToggleComponent, ThemeToggleComponent }
+module.exports = { TopBarComponent, BrandComponent, ViewToggleComponent, EditorToggleComponent, ThemeToggleComponent }

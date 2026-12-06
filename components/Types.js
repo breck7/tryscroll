@@ -3,6 +3,7 @@ const LocalStorageKeys = {}
 LocalStorageKeys.scroll = "scroll"
 LocalStorageKeys.editorStartWidth = "editorStartWidth"
 LocalStorageKeys.theme = "tryscroll-theme"
+LocalStorageKeys.editorVisible = "tryscroll-editorVisible"
 
 const UrlKeys = {}
 

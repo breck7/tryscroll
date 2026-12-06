@@ -40,6 +40,7 @@ class EditorHandleComponent extends AbstractParticleComponentParser {
 
     handle.addEventListener("pointerdown", (event) => {
       if (document.documentElement.classList.contains("is-narrow")) return
+      if (document.documentElement.classList.contains("editor-hidden")) return
       if (event.pointerType === "mouse" && event.button !== 0) return
       event.preventDefault()
       dragging = true
@@ -54,6 +55,7 @@ class EditorHandleComponent extends AbstractParticleComponentParser {
 
     handle.addEventListener("dblclick", () => {
       if (document.documentElement.classList.contains("is-narrow")) return
+      if (document.documentElement.classList.contains("editor-hidden")) return
       root.resizeEditorCommand(Math.floor(window.innerWidth / 2))
     })
   }

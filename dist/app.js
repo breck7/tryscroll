@@ -301,6 +301,7 @@ class EditorApp extends AbstractParticleComponentParser {
   async start() {
     const { willowBrowser } = this
     this._bindParticleComponentFrameworkCommandListenersOnBody()
+    this.applyEditorVisibility()
     this.renderAndGetRenderReport(willowBrowser.getBodyStumpParticle())
 
     const keyboardShortcuts = this._getKeyboardShortcuts()
@@ -323,6 +324,7 @@ class EditorApp extends AbstractParticleComponentParser {
 
     await this.buildMainProgram()
     this.applyTheme()
+    this.applyEditorVisibility()
     // todo: rehighlight?
   }
 
@@ -351,6 +353,32 @@ class EditorApp extends AbstractParticleComponentParser {
     this.applyTheme()
   }
 
+  get editorVisible() {
+    if (typeof localStorage === "undefined") return true
+    return localStorage.getItem(LocalStorageKeys.editorVisible) !== "hidden"
+  }
+
+  applyEditorVisibility() {
+    if (this.isNodeJs() || typeof document === "undefined") return
+    const visible = this.editorVisible
+    document.documentElement.classList.toggle("editor-hidden", !visible)
+    const btn = document.querySelector(".EditorToggle")
+    if (btn) {
+      btn.textContent = visible ? "Hide editor" : "Show editor"
+      const label = visible ? "Hide the editor (e)" : "Show the editor (e)"
+      btn.title = label
+      btn.setAttribute("aria-label", label)
+      btn.setAttribute("aria-pressed", visible ? "true" : "false")
+    }
+  }
+
+  toggleEditorCommand() {
+    if (this.isNodeJs() || typeof localStorage === "undefined") return
+    localStorage.setItem(LocalStorageKeys.editorVisible, this.editorVisible ? "hidden" : "visible")
+    this.applyEditorVisibility()
+    if (this.editorVisible) this.syncLayout()
+  }
+
   log(message) {
     if (this.verbose) console.log(message)
   }
@@ -363,6 +391,7 @@ class EditorApp extends AbstractParticleComponentParser {
     return {
       d: () => this.toggleParticleComponentFrameworkDebuggerCommand(),
       w: () => this.resizeEditorCommand(),
+      e: () => this.toggleEditorCommand(),
     }
   }
 
@@ -421,9 +450,12 @@ class EditorApp extends AbstractParticleComponentParser {
       else this.setViewMode(this.viewMode)
     } else {
       document.documentElement.classList.remove("show-preview", "show-editor")
-      const width = this.clampEditorWidth(this.editor.width)
-      this.editor.setAtom(1, width)
-      this.applyEditorWidth(width)
+      this.applyEditorVisibility()
+      if (this.editorVisible) {
+        const width = this.clampEditorWidth(this.editor.width)
+        this.editor.setAtom(1, width)
+        this.applyEditorWidth(width)
+      }
     }
     this.measureChrome()
     this.editor.setSize()
@@ -468,6 +500,7 @@ ${TopBarComponent.name}
  ${ViewToggleComponent.name}
  ${ShareComponent.name}
  ${ExportComponent.name}
+ ${EditorToggleComponent.name}
  ${ThemeToggleComponent.name}
 ${BottomBarComponent.name}
 ${CodeEditorComponent.name} ${editorStartWidth} ${SIZES.CHROME_HEIGHT}
@@ -528,6 +561,7 @@ class EditorHandleComponent extends AbstractParticleComponentParser {
 
     handle.addEventListener("pointerdown", (event) => {
       if (document.documentElement.classList.contains("is-narrow")) return
+      if (document.documentElement.classList.contains("editor-hidden")) return
       if (event.pointerType === "mouse" && event.button !== 0) return
       event.preventDefault()
       dragging = true
@@ -542,6 +576,7 @@ class EditorHandleComponent extends AbstractParticleComponentParser {
 
     handle.addEventListener("dblclick", () => {
       if (document.documentElement.classList.contains("is-narrow")) return
+      if (document.documentElement.classList.contains("editor-hidden")) return
       root.resizeEditorCommand(Math.floor(window.innerWidth / 2))
     })
   }
@@ -925,6 +960,23 @@ class ViewToggleComponent extends AbstractParticleComponentParser {
   }
 }
 
+class EditorToggleComponent extends AbstractParticleComponentParser {
+  toStumpCode() {
+    return `button Hide editor
+ class EditorToggle
+ title Hide the editor (e)
+ clickCommand toggleEditorCommand`
+  }
+
+  toggleEditorCommand() {
+    this.root.toggleEditorCommand()
+  }
+
+  particleComponentDidMount() {
+    if (this.root.applyEditorVisibility) this.root.applyEditorVisibility()
+  }
+}
+
 class ThemeToggleComponent extends AbstractParticleComponentParser {
   toStumpCode() {
     return `button ☾
@@ -949,6 +1001,7 @@ class TopBarComponent extends AbstractParticleComponentParser {
       ViewToggleComponent,
       ShareComponent,
       ExportComponent,
+      EditorToggleComponent,
       ThemeToggleComponent,
     })
   }
@@ -960,6 +1013,8 @@ window.BrandComponent = BrandComponent
 
 window.ViewToggleComponent = ViewToggleComponent
 
+window.EditorToggleComponent = EditorToggleComponent
+
 window.ThemeToggleComponent = ThemeToggleComponent
 
 
@@ -968,6 +1023,7 @@ const LocalStorageKeys = {}
 LocalStorageKeys.scroll = "scroll"
 LocalStorageKeys.editorStartWidth = "editorStartWidth"
 LocalStorageKeys.theme = "tryscroll-theme"
+LocalStorageKeys.editorVisible = "tryscroll-editorVisible"
 
 const UrlKeys = {}
 

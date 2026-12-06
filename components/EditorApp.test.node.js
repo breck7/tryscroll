@@ -5,6 +5,7 @@ const path = require("path")
 const { ScrollFileSystem } = require("scrollsdk/products/ScrollFileSystem.js")
 const parsersParser = require("scrollsdk/products/parsers.nodejs.js")
 const { EditorApp } = require("./EditorApp.js")
+const { LocalStorageKeys } = require("./Types.js")
 const { parseUrlPayload, decodeUrlComponent } = require("../BrowserGlue.js")
 const parsersCode = new ScrollFileSystem(undefined, path.join(path.dirname(require.resolve("scroll/package.json")), "parsers")).defaultParserCode
 
@@ -78,6 +79,32 @@ testParticles.parseUrlPayload = (areEqual) => {
 	verbatim("#url=", "", "url=", "hash 'url=' with no space is verbatim")
 	verbatim("", "?scrolling=x", "scrolling=x", "query 'scrolling=' is verbatim")
 	verbatim("", "?url", "url", "query 'url' without '=' is verbatim")
+}
+
+testParticles.editorVisibility = async (areEqual) => {
+	areEqual(LocalStorageKeys.editorVisible, "tryscroll-editorVisible", "localStorage key follows the tryscroll- prefix")
+	const app = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+	areEqual(!!app.getParticle("TopBarComponent").getParticle("EditorToggleComponent"), true, "top bar includes the editor toggle")
+	areEqual(typeof app._getKeyboardShortcuts().e, "function", "e toggles the editor")
+	areEqual(app.editorVisible, true, "editor is visible when localStorage is unavailable")
+	app.toggleEditorCommand()
+	areEqual(app.editorVisible, true, "toggle is a no-op in node")
+
+	const store = { [LocalStorageKeys.editorVisible]: "hidden" }
+	global.localStorage = {
+		getItem: (k) => (k in store ? store[k] : null),
+		setItem: (k, v) => {
+			store[k] = String(v)
+		},
+	}
+	try {
+		const stored = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+		areEqual(stored.editorVisible, false, "hidden is restored from localStorage")
+		store[LocalStorageKeys.editorVisible] = "visible"
+		areEqual(stored.editorVisible, true, "visible is restored from localStorage")
+	} finally {
+		delete global.localStorage
+	}
 }
 
 module.exports = { testParticles }

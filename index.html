@@ -817,6 +817,27 @@ html.show-preview .viewPreviewButton {
 	background: var(--chromeHover);
 }
 
+.EditorToggle {
+	appearance: none;
+	border: 0;
+	background: transparent;
+	color: var(--chromeText);
+	font: inherit;
+	font-weight: 600;
+	font-size: 13px;
+	padding: 6px 8px;
+	min-height: 36px;
+	border-radius: 8px;
+	cursor: pointer;
+	white-space: nowrap;
+	flex: 0 0 auto;
+}
+
+.EditorToggle:hover {
+	background: var(--chromeHover);
+	color: var(--accent);
+}
+
 .BottomBarComponent {
 	display: none;
 }
@@ -929,6 +950,21 @@ body.is-resizing .ShowcaseComponent {
 	width: 100%;
 	border: 0;
 	background: #fffff8;
+}
+
+html.editor-hidden:not(.is-narrow) .CodeEditorComponent,
+html.editor-hidden:not(.is-narrow) .EditorHandleComponent {
+	display: none;
+}
+
+html.editor-hidden:not(.is-narrow) .ShowcaseComponent {
+	left: 0 !important;
+	right: 0 !important;
+	width: 100% !important;
+}
+
+html.is-narrow .EditorToggle {
+	display: none;
 }
 
 html.is-narrow .ViewToggle {
