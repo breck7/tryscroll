@@ -24,7 +24,7 @@ class ExportComponent extends AbstractParticleComponentParser {
   resetCommand() {
     if (!confirm("Are you sure you want to reset?")) return
     localStorage.clear()
-    window.location = ""
+    window.location = window.location.pathname
   }
 
   copyOutputToClipboardCommand() {

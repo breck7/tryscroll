@@ -1,5 +1,4 @@
 const { AbstractParticleComponentParser } = require("scrollsdk/products/ParticleComponentFramework.node.js")
-const { ShareComponent } = require("./Share.js")
 const { ExportComponent } = require("./Export.js")
 const { Particle } = require("scrollsdk/products/Particle.js")
 
@@ -51,6 +50,36 @@ class EditorToggleComponent extends AbstractParticleComponentParser {
   }
 }
 
+class TopBarToggleComponent extends AbstractParticleComponentParser {
+  toStumpCode() {
+    return `button ▴
+ class TopBarToggle
+ title Hide the top bar (t)
+ clickCommand toggleTopBarCommand`
+  }
+
+  toggleTopBarCommand() {
+    this.root.toggleTopBarCommand()
+  }
+
+  particleComponentDidMount() {
+    if (this.root.applyTopBarVisibility) this.root.applyTopBarVisibility()
+  }
+}
+
+class TopBarRevealComponent extends AbstractParticleComponentParser {
+  toStumpCode() {
+    return `button ▾
+ class TopBarReveal
+ title Show the top bar (t)
+ clickCommand toggleTopBarCommand`
+  }
+
+  toggleTopBarCommand() {
+    this.root.toggleTopBarCommand()
+  }
+}
+
 class ThemeToggleComponent extends AbstractParticleComponentParser {
   toStumpCode() {
     return `button ☾
@@ -73,12 +102,12 @@ class TopBarComponent extends AbstractParticleComponentParser {
     return new Particle.ParserPool(undefined, {
       BrandComponent,
       ViewToggleComponent,
-      ShareComponent,
       ExportComponent,
       EditorToggleComponent,
+      TopBarToggleComponent,
       ThemeToggleComponent,
     })
   }
 }
 
-module.exports = { TopBarComponent, BrandComponent, ViewToggleComponent, EditorToggleComponent, ThemeToggleComponent }
+module.exports = { TopBarComponent, BrandComponent, ViewToggleComponent, EditorToggleComponent, TopBarToggleComponent, TopBarRevealComponent, ThemeToggleComponent }

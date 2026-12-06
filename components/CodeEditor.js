@@ -139,8 +139,9 @@ ${errs.map((err, index) => `${index}. ${err}`).join("<br>")}`
   setSize() {
     if (this.isNodeJs() || !this.codeMirrorInstance) return
     const narrow = typeof document !== "undefined" && document.documentElement.classList.contains("is-narrow")
+    const topBarHidden = typeof document !== "undefined" && document.documentElement.classList.contains("topbar-hidden")
     const top = document.querySelector(".TopBarComponent")
-    const chrome = top ? top.offsetHeight : this.chromeHeight
+    const chrome = topBarHidden ? 0 : top ? top.offsetHeight : this.chromeHeight
     const width = narrow ? window.innerWidth : this.width
     const height = Math.max(120, window.innerHeight - chrome)
     this.codeMirrorInstance.setSize(width, height)

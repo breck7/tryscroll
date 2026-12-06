@@ -4,6 +4,7 @@ LocalStorageKeys.scroll = "scroll"
 LocalStorageKeys.editorStartWidth = "editorStartWidth"
 LocalStorageKeys.theme = "tryscroll-theme"
 LocalStorageKeys.editorVisible = "tryscroll-editorVisible"
+LocalStorageKeys.topBarVisible = "tryscroll-topBarVisible"
 
 const UrlKeys = {}
 

@@ -674,8 +674,6 @@ body {
 	--editorBg: #fbfaf7;
 	--handle: #d4d0c8;
 	--handleHover: #111111;
-	--shareBg: #ffffff;
-	--shareBorder: #d4d0c8;
 }
 
 .EditorApp {
@@ -757,35 +755,12 @@ html.show-preview .viewPreviewButton {
 	color: var(--chromeColor);
 }
 
-.ShareComponent {
-	display: inline-flex;
-	align-items: center;
-	flex: 1 1 180px;
-	min-width: 120px;
-	max-width: 340px;
-}
-
-.ShareComponent input {
-	background: var(--shareBg);
-	padding: 7px 10px;
-	border-radius: 8px;
-	color: var(--chromeText);
-	border: 1px solid var(--shareBorder);
-	width: 100%;
-	min-width: 0;
-	font-size: 12px;
-}
-
-.ShareComponent input:focus {
-	outline: none;
-	border-color: var(--accent);
-}
-
 .ExportComponent {
 	display: inline-flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 2px 0;
+	margin-left: auto;
 }
 
 .ExportComponent a {
@@ -815,6 +790,63 @@ html.show-preview .viewPreviewButton {
 
 .ThemeToggle:hover {
 	background: var(--chromeHover);
+}
+
+.TopBarToggle {
+	appearance: none;
+	border: 0;
+	background: transparent;
+	color: var(--chromeText);
+	font-size: 16px;
+	line-height: 1;
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 8px;
+	cursor: pointer;
+	flex: 0 0 auto;
+}
+
+.TopBarToggle:hover {
+	background: var(--chromeHover);
+	color: var(--accent);
+}
+
+.TopBarReveal {
+	display: none;
+	position: fixed;
+	top: 4px;
+	right: 4px;
+	z-index: 40;
+	appearance: none;
+	border: 0;
+	background: transparent;
+	color: var(--chromeText);
+	width: 36px;
+	height: 36px;
+	padding: 0;
+	border-radius: 8px;
+	cursor: pointer;
+	opacity: 0.35;
+	font-size: 16px;
+	line-height: 1;
+	align-items: center;
+	justify-content: center;
+}
+
+.TopBarReveal:hover,
+.TopBarReveal:focus-visible {
+	opacity: 1;
+	background: var(--chromeHover);
+}
+
+html.topbar-hidden .TopBarComponent,
+html.topbar-hidden .AbstractGithubTriangleComponent {
+	display: none;
+}
+
+html.topbar-hidden .TopBarReveal {
+	display: flex;
 }
 
 .EditorToggle {
@@ -994,15 +1026,10 @@ html.is-narrow.show-editor .ShowcaseComponent {
 	display: none;
 }
 
-html.is-narrow .ShareComponent {
-	flex: 1 1 100%;
-	max-width: none;
-	order: 5;
-}
-
 html.is-narrow .ExportComponent {
 	flex: 0 1 auto;
 	order: 4;
+	margin-left: 0;
 }
 
 html.is-narrow .ThemeToggle {
@@ -1038,8 +1065,6 @@ html.theme-dark {
 	--editorBg: #121216;
 	--handle: #3f3f46;
 	--handleHover: #e8c547;
-	--shareBg: #2a2a30;
-	--shareBorder: transparent;
 }
 
 html.theme-dark .TopBarComponent {

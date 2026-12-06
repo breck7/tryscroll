@@ -107,7 +107,7 @@ That's the hook. Prose, data, charts, math, and code live in one plain-text file
 
 # Now make it yours.
 
-Edit this page. Then copy the share link in the header — that URL is the document you just wrote, ready to send.
+Edit this page. The address bar is the document you just wrote — copy that URL to send it.
 
 ^releases Counted from dated release headings in the Scroll release notes. 2026 is a partial year.
 

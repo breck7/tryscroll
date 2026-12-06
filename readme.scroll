@@ -13,7 +13,7 @@ This folder contains a simple web editor for trying Scroll. You can write Scroll
  
 
 ? How do share links work?
-Everything after the `#` in the URL, or if that's empty everything after the `?`, is decoded and loaded verbatim into the editor. If both are present, the hash wins. After a URL load, the address bar is upgraded to `#` plus `encodeURIComponent` of the editor text, which is also the format of the share link in the header.
+Everything after the `#` in the URL, or if that's empty everything after the `?`, is decoded and loaded verbatim into the editor. If both are present, the hash wins. As you edit, and after a URL load, the address bar is kept in sync with `#` plus `encodeURIComponent` of the editor text using `history.replaceState`, so copying the URL shares the document. Reload restores it from the hash.
 
 Legacy links still work and are upgraded on load: `?scroll=CODE`, an old share hash whose first line is `scroll` with an indented body, `?url=LINK`, and `#url LINK`. Those last two fetch the remote file into the editor, then upgrade the hash the same way.
 

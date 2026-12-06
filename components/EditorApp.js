@@ -5,11 +5,10 @@ const { Particle } = require("scrollsdk/products/Particle.js")
 const { TopBarComponent } = require("./TopBar.js")
 const { CodeEditorComponent } = require("./CodeEditor.js")
 const { BottomBarComponent } = require("./BottomBar.js")
-const { ShareComponent } = require("./Share.js")
 const { ExportComponent } = require("./Export.js")
 const { ScrollFileEditor } = require("./ScrollFileEditor.js")
 const { EditorHandleComponent } = require("./EditorHandle.js")
-const { BrandComponent, ViewToggleComponent, EditorToggleComponent, ThemeToggleComponent } = require("./TopBar.js")
+const { BrandComponent, ViewToggleComponent, EditorToggleComponent, TopBarToggleComponent, TopBarRevealComponent, ThemeToggleComponent } = require("./TopBar.js")
 const { ShowcaseComponent } = require("./Showcase.js")
 const { LocalStorageKeys } = require("./Types.js")
 
@@ -61,6 +60,7 @@ class EditorApp extends AbstractParticleComponentParser {
       BottomBarComponent,
       EditorHandleComponent,
       ShowcaseComponent,
+      TopBarRevealComponent,
     })
   }
 
@@ -113,7 +113,25 @@ class EditorApp extends AbstractParticleComponentParser {
   updateLocalStorage(bufferValue) {
     if (this.isNodeJs()) return // todo: tcf should shim this
     localStorage.setItem(LocalStorageKeys.scroll, bufferValue)
+    this.scheduleUrlSync()
     console.log("Local storage updated...")
+  }
+
+  scheduleUrlSync() {
+    if (this.isNodeJs()) return
+    clearTimeout(this._urlSyncTimer)
+    this._urlSyncTimer = setTimeout(() => this.syncUrl(), 400)
+  }
+
+  syncUrl() {
+    if (this.isNodeJs() || typeof history === "undefined") return
+    const next = window.location.pathname + this.urlHash
+    if (next === window.location.pathname + window.location.hash) return
+    try {
+      history.replaceState("", document.title, next)
+    } catch (err) {
+      console.warn("Could not update the URL", err)
+    }
   }
 
   get fileName() {
@@ -134,6 +152,7 @@ class EditorApp extends AbstractParticleComponentParser {
     const { willowBrowser } = this
     this._bindParticleComponentFrameworkCommandListenersOnBody()
     this.applyEditorVisibility()
+    this.applyTopBarVisibility()
     this.renderAndGetRenderReport(willowBrowser.getBodyStumpParticle())
 
     const keyboardShortcuts = this._getKeyboardShortcuts()
@@ -157,6 +176,8 @@ class EditorApp extends AbstractParticleComponentParser {
     await this.buildMainProgram()
     this.applyTheme()
     this.applyEditorVisibility()
+    this.applyTopBarVisibility()
+    this.syncUrl()
     // todo: rehighlight?
   }
 
@@ -211,6 +232,32 @@ class EditorApp extends AbstractParticleComponentParser {
     if (this.editorVisible) this.syncLayout()
   }
 
+  get topBarVisible() {
+    if (typeof localStorage === "undefined") return true
+    return localStorage.getItem(LocalStorageKeys.topBarVisible) !== "hidden"
+  }
+
+  applyTopBarVisibility() {
+    if (this.isNodeJs() || typeof document === "undefined") return
+    const visible = this.topBarVisible
+    document.documentElement.classList.toggle("topbar-hidden", !visible)
+    if (!visible) document.documentElement.style.setProperty("--topBarHeight", "0px")
+    const btn = document.querySelector(".TopBarToggle")
+    if (btn) {
+      const label = visible ? "Hide the top bar (t)" : "Show the top bar (t)"
+      btn.title = label
+      btn.setAttribute("aria-label", label)
+      btn.setAttribute("aria-pressed", visible ? "true" : "false")
+    }
+  }
+
+  toggleTopBarCommand() {
+    if (this.isNodeJs() || typeof localStorage === "undefined") return
+    localStorage.setItem(LocalStorageKeys.topBarVisible, this.topBarVisible ? "hidden" : "visible")
+    this.applyTopBarVisibility()
+    this.syncLayout()
+  }
+
   log(message) {
     if (this.verbose) console.log(message)
   }
@@ -224,6 +271,7 @@ class EditorApp extends AbstractParticleComponentParser {
       d: () => this.toggleParticleComponentFrameworkDebuggerCommand(),
       w: () => this.resizeEditorCommand(),
       e: () => this.toggleEditorCommand(),
+      t: () => this.toggleTopBarCommand(),
     }
   }
 
@@ -245,6 +293,10 @@ class EditorApp extends AbstractParticleComponentParser {
 
   measureChrome() {
     if (this.isNodeJs()) return
+    if (!this.topBarVisible) {
+      document.documentElement.style.setProperty("--topBarHeight", "0px")
+      return
+    }
     const top = document.querySelector(".TopBarComponent")
     const topH = top ? top.offsetHeight : SIZES.TOP_BAR_HEIGHT
     document.documentElement.style.setProperty("--topBarHeight", topH + "px")
@@ -330,16 +382,17 @@ EditorApp.setupApp = async (bufferValue, parsersCode, windowWidth = 1000, window
 ${TopBarComponent.name}
  ${BrandComponent.name}
  ${ViewToggleComponent.name}
- ${ShareComponent.name}
  ${ExportComponent.name}
  ${EditorToggleComponent.name}
+ ${TopBarToggleComponent.name}
  ${ThemeToggleComponent.name}
 ${BottomBarComponent.name}
 ${CodeEditorComponent.name} ${editorStartWidth} ${SIZES.CHROME_HEIGHT}
  value
   ${bufferValue.replace(/\n/g, "\n  ")}
 ${EditorHandleComponent.name}
-${ShowcaseComponent.name}`)
+${ShowcaseComponent.name}
+${TopBarRevealComponent.name}`)
 
   const app = new EditorApp(startState.asString)
   await app.initScrollFileEditor(parsersCode)

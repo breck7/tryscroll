@@ -85,6 +85,9 @@ testParticles.editorVisibility = async (areEqual) => {
 	areEqual(LocalStorageKeys.editorVisible, "tryscroll-editorVisible", "localStorage key follows the tryscroll- prefix")
 	const app = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
 	areEqual(!!app.getParticle("TopBarComponent").getParticle("EditorToggleComponent"), true, "top bar includes the editor toggle")
+	areEqual(!!app.getParticle("TopBarComponent").getParticle("ShareComponent"), false, "share input is no longer in the top bar")
+	app.syncUrl()
+	app.scheduleUrlSync()
 	areEqual(typeof app._getKeyboardShortcuts().e, "function", "e toggles the editor")
 	areEqual(app.editorVisible, true, "editor is visible when localStorage is unavailable")
 	app.toggleEditorCommand()
@@ -102,6 +105,33 @@ testParticles.editorVisibility = async (areEqual) => {
 		areEqual(stored.editorVisible, false, "hidden is restored from localStorage")
 		store[LocalStorageKeys.editorVisible] = "visible"
 		areEqual(stored.editorVisible, true, "visible is restored from localStorage")
+	} finally {
+		delete global.localStorage
+	}
+}
+
+testParticles.topBarVisibility = async (areEqual) => {
+	areEqual(LocalStorageKeys.topBarVisible, "tryscroll-topBarVisible", "localStorage key is tryscroll-topBarVisible")
+	const app = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+	areEqual(!!app.getParticle("TopBarComponent").getParticle("TopBarToggleComponent"), true, "top bar includes the hide-bar toggle")
+	areEqual(!!app.getParticle("TopBarRevealComponent"), true, "a reveal button is in the app tree")
+	areEqual(typeof app._getKeyboardShortcuts().t, "function", "t toggles the top bar")
+	areEqual(app.topBarVisible, true, "top bar is visible when localStorage is unavailable")
+	app.toggleTopBarCommand()
+	areEqual(app.topBarVisible, true, "toggle is a no-op in node")
+
+	const store = { [LocalStorageKeys.topBarVisible]: "hidden" }
+	global.localStorage = {
+		getItem: (k) => (k in store ? store[k] : null),
+		setItem: (k, v) => {
+			store[k] = String(v)
+		},
+	}
+	try {
+		const stored = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+		areEqual(stored.topBarVisible, false, "hidden is restored from localStorage")
+		store[LocalStorageKeys.topBarVisible] = "visible"
+		areEqual(stored.topBarVisible, true, "visible is restored from localStorage")
 	} finally {
 		delete global.localStorage
 	}
