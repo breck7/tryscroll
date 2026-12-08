@@ -29,10 +29,10 @@ class ShowcaseComponent extends AbstractParticleComponentParser {
     const frameStyle = `<style id="tryscroll-frame">
       html { box-sizing: border-box; }
       body {
-        padding: 32px 40px 80px !important;
+        padding: 32px 40px 80px;
         max-width: 46rem;
-        margin-left: auto !important;
-        margin-right: auto !important;
+        margin-left: auto;
+        margin-right: auto;
         box-sizing: border-box;
       }
       img, svg, video, table, iframe, pre, .scrollCodeBlock, .scrollTable, [id^="plot"] { max-width: 100%; }
@@ -41,7 +41,7 @@ class ShowcaseComponent extends AbstractParticleComponentParser {
       .scrollTable { width: 100%; }
       .dt-search, .dt-layout-row, .dt-container { max-width: 100%; overflow-x: auto; }
       @media (max-width: 640px) {
-        body { padding: 20px 18px 64px !important; }
+        body { padding: 20px 18px 64px; }
       }
     </style>`
     if (/<body\b[^>]*>/i.test(content)) content = content.replace(/<body\b[^>]*>/i, (m) => m + frameStyle)
@@ -97,13 +97,28 @@ class ShowcaseComponent extends AbstractParticleComponentParser {
 
         // Remove the message listener
         window.removeEventListener("message", swapHandler)
+        this.syncFrameStyle()
       }
     }
     window.addEventListener("message", swapHandler)
   }
 
+  // The reading-measure frame style is only for the preview beside an open editor.
+  // When the preview is full width (editor hidden, or narrow preview mode), turn it off.
+  syncFrameStyle() {
+    const root = document.documentElement
+    const narrow = root.classList.contains("is-narrow")
+    const fullWidth = narrow ? !root.classList.contains("show-editor") : root.classList.contains("editor-hidden")
+    for (const id of ["theIframe1", "theIframe2"]) {
+      const iframe = document.getElementById(id)
+      const style = iframe && iframe.contentDocument && iframe.contentDocument.getElementById("tryscroll-frame")
+      if (style) style.disabled = fullWidth
+    }
+  }
+
   particleComponentDidMount() {
     this.refresh()
+    new MutationObserver(() => this.syncFrameStyle()).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] })
   }
 
   toStumpCode() {

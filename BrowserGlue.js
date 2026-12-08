@@ -58,7 +58,7 @@ datatable
  barchart
   title Scroll releases per year
   subtitle Try changing 388 to 100.
-  caption Through version 180.3.0 (December 1, 2026).
+  caption Through version 180.4.0 (December 7, 2026).
   x year
   y releases
   width 600
@@ -71,7 +71,7 @@ datatable
   2023 94
   2024 388
   2025 70
-  2026 7
+  2026 8
 
 ***
 
@@ -112,6 +112,7 @@ Edit this page. The address bar is the document you just wrote — copy that URL
 ^releases Counted from dated release headings in the Scroll release notes. 2026 is a partial year.
 
 css
+ body{padding:20px;}
  .dt-info, .dt-buttons { display: none; }
  [id^="plot"] svg rect { fill: #1c1917; }
 `
