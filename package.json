@@ -10,7 +10,7 @@
   "dependencies": {
     "jquery": "^3.6.0",
     "mousetrap": "^1.6.5",
-    "scroll": "github:breck7/scroll#bec024f99418c855ba0cbe8ab988a346958c1278",
+    "scroll": "npm install github:breck7/scroll#v180.5.0",
     "scrollsdk": "github:breck7/scrollsdk"
   },
   "devDependencies": {
