@@ -58,7 +58,7 @@ datatable
  barchart
   title Scroll releases per year
   subtitle Try changing 388 to 100.
-  caption Through version 180.4.0 (December 7, 2026).
+  caption Through version 180.5.0 (December 8, 2026).
   x year
   y releases
   width 600
@@ -71,7 +71,7 @@ datatable
   2023 94
   2024 388
   2025 70
-  2026 8
+  2026 9
 
 ***
 
