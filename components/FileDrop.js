@@ -123,7 +123,10 @@ class FileDropController {
 
     let imported
     try {
-      imported = await importDroppedFiles(files, { storage: this._storage() })
+      imported = await importDroppedFiles(files, {
+        storage: this._storage(),
+        getBased64Codec: () => this.app.scrollFileEditor.getBased64Codec(),
+      })
     } catch (err) {
       console.error(err)
       if (token === this._importToken) this._showToast("Could not read that file.", { error: true })
@@ -153,7 +156,12 @@ class FileDropController {
     }
     if (result.kind === FileKinds.scroll) return `${result.name}: loaded into the editor`
     if (result.kind === FileKinds.text) return `${result.name}: loaded as text`
-    if (result.kind === FileKinds.binary) return `${result.name}: loaded as Base64`
+    if (result.kind === FileKinds.binary) {
+      if (result.based64) return `${result.name}: loaded as Based64`
+      if (result.localFile)
+        return `${result.name}: ${result.stored ? "stored locally with a download card" : "could not fit in local storage"}`
+      return `${result.name}: binary file`
+    }
     if (result.kind === FileKinds.html) return `${result.name}: HTML block`
     if (result.kind === FileKinds.css) return `${result.name}: CSS block`
     if (result.kind === FileKinds.javascript) return `${result.name}: JS block`

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 
 const { Particle } = require("scrollsdk/products/Particle.js")
-const path = require("path")
-const { ScrollFileSystem } = require("scrollsdk/products/ScrollFileSystem.js")
 const parsersParser = require("scrollsdk/products/parsers.nodejs.js")
 const { EditorApp } = require("./EditorApp.js")
 const { ScrollFileEditor } = require("./ScrollFileEditor.js")
 const { LocalStorageKeys } = require("./Types.js")
 const { importDroppedFiles, parseDataFile, looksBinary, MAX_INLINE_DATA_BYTES } = require("./FileImport.js")
+const { isBased64Media, mimeOf } = require("./Based64Import.js")
+const { getAppParsersCode } = require("../scripts/appParsers.js")
 const { parseUrlPayload, decodeUrlComponent } = require("../BrowserGlue.js")
-const parsersCode = new ScrollFileSystem(undefined, path.join(path.dirname(require.resolve("scroll/package.json")), "parsers")).defaultParserCode
+const parsersCode = getAppParsersCode()
 
 const testParticles = {}
 
@@ -223,13 +223,61 @@ testParticles.fileImport = async (areEqual) => {
 	areEqual(mysteryText.scroll.includes("codeWithHeader notes.mystery"), true, "unknown text files are nested under code")
 
 	const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 1, 2, 3])
-	const expectedBase64 = Buffer.from(pngBytes).toString("base64")
-	const png = await importDroppedFiles([makeFakeFile("pixel.png", pngBytes)], { storage: makeMemoryStorage() })
-	areEqual(png.scroll.includes("Base64"), true, "binary files are labeled Base64")
-	areEqual(png.scroll.includes(expectedBase64), true, "binary files become Base64 content")
+	const pngFile = makeFakeFile("pixel.png", pngBytes, "image/png")
+	const based64Source = "based64\n colors ff0000ff\n bbbb\n bbbb\n bbbb"
+	const based64Png = await importDroppedFiles([pngFile], {
+		storage: makeMemoryStorage(),
+		getBased64Codec: async () => ({}),
+		encodeBased64Media: async () => based64Source,
+	})
+	areEqual(based64Png.results[0].based64, true, "image files use the Based64 path")
+	areEqual(based64Png.scroll.includes(based64Source), true, "Based64 source is written into the document")
+
+	const pngStorage = makeMemoryStorage()
+	const pngLocal = await importDroppedFiles([pngFile], { storage: pngStorage })
+	areEqual(pngLocal.results[0].based64, false, "images fall back to a local file card when Based64 is unavailable")
+	areEqual(pngLocal.results[0].localFile, true, "the fallback is a local file card")
+	areEqual(pngLocal.scroll.includes("tryscroll-local-file"), true, "the card has HTML")
+	areEqual(pngLocal.scroll.includes("Download pixel.png"), true, "the card has a download link")
+	areEqual(pngLocal.scroll.includes("Base64"), false, "the user-facing document never shows Base64")
+	areEqual(pngLocal.scroll.includes("data:image/png"), false, "the data URL stays in local storage")
+	const pngKey = [...pngStorage.map.keys()][0]
+	areEqual(pngStorage.getItem(pngKey).startsWith("data:image/png;base64,"), true, "the data URL is stored locally")
+
+	const pdfStorage = makeMemoryStorage()
+	const pdf = await importDroppedFiles(
+		[makeFakeFile("report.pdf", new Uint8Array([0x25, 0x50, 0x44, 0x46]), "application/pdf")],
+		{ storage: pdfStorage },
+	)
+	areEqual(pdf.results[0].localFile, true, "pdf uses the local file card")
+	areEqual(pdf.scroll.includes("application/pdf"), true, "the card shows the MIME type")
+	areEqual(pdf.scroll.includes("Download report.pdf"), true, "the card offers the original file")
+	areEqual(pdf.scroll.includes("localStorage.getItem"), true, "the card reads its data URL from local storage")
+	areEqual(pdf.scroll.includes("data:application/pdf"), false, "pdf bytes are not pasted into the document")
+	areEqual(pdfStorage.map.size, 1, "pdf writes one local storage record")
+
+	const failingStorage = {
+		setItem: () => {
+			throw new Error("QuotaExceededError")
+		},
+	}
+	const pdfNoStore = await importDroppedFiles(
+		[makeFakeFile("huge.pdf", new Uint8Array([0x25, 0x50, 0x44, 0x46]), "application/pdf")],
+		{ storage: failingStorage },
+	)
+	areEqual(pdfNoStore.results[0].stored, false, "a storage failure is reported")
+	areEqual(pdfNoStore.warnings.length, 1, "a storage failure produces a warning")
+	areEqual(pdfNoStore.scroll.includes("File too large for local storage"), true, "the card explains the storage failure")
+
+	areEqual(isBased64Media(pngFile), true, "png is Based64 media")
+	areEqual(isBased64Media(makeFakeFile("clip.mp3", new Uint8Array([1]), "audio/mpeg")), true, "audio is Based64 media")
+	areEqual(isBased64Media(makeFakeFile("report.pdf", new Uint8Array([1]), "application/pdf")), false, "pdf is not Based64 media")
+	areEqual(mimeOf(makeFakeFile("no-type.png", new Uint8Array([1]))), "image/png", "extension fills in missing MIME")
+	areEqual(mimeOf(makeFakeFile("clip.mp4", new Uint8Array([1]))), "video/mp4", "video MIME comes from the extension")
 
 	const unknownBinary = await importDroppedFiles([makeFakeFile("mystery", new Uint8Array([0, 1, 2, 3, 4]))], { storage: makeMemoryStorage() })
 	areEqual(unknownBinary.results[0].kind, "binary", "unknown bytes are detected as binary")
+	areEqual(unknownBinary.results[0].localFile, true, "unknown binary gets a local file card")
 	areEqual(looksBinary(new Uint8Array([0])), true, "NUL bytes are binary")
 	areEqual(looksBinary(new TextEncoder().encode("plain text")), false, "normal text is not binary")
 
@@ -258,6 +306,29 @@ testParticles.droppedDataCompiles = async (areEqual) => {
 	areEqual(output.content.includes("<td>one</td>"), true, "dropped data keeps its rows")
 	areEqual(output.content.includes("Plot.dot"), true, "dropped data renders a scatter plot")
 	areEqual(editor.mainProgram.getAllErrors().length, 0, "dropped data has no Scroll errors")
+}
+
+testParticles.based64Compiles = async (areEqual) => {
+	const code = "title Test\n\nbased64\n ...$...\n ..$$$..\n .$$$$$.\n ...$..."
+	const editor = new ScrollFileEditor(parsersCode, { bufferValue: code, fileName: "tryscroll.scroll", rootUrl: "" })
+	await editor.buildMainProgram()
+	const output = editor.mainOutput
+	areEqual(output.content.includes('class="based64"'), true, "Based64 renders a figure")
+	areEqual(output.content.includes("data:image/png;base64"), true, "Based64 renders a PNG data URL")
+	areEqual(editor.mainProgram.getAllErrors().length, 0, "Based64 source has no Scroll errors")
+}
+
+testParticles.localFileCompiles = async (areEqual) => {
+	const pdf = await importDroppedFiles(
+		[makeFakeFile("report.pdf", new Uint8Array([0x25, 0x50, 0x44, 0x46]), "application/pdf")],
+		{ storage: makeMemoryStorage() },
+	)
+	const editor = new ScrollFileEditor(parsersCode, { bufferValue: pdf.scroll, fileName: "tryscroll.scroll", rootUrl: "" })
+	await editor.buildMainProgram()
+	const output = editor.mainOutput
+	areEqual(output.content.includes("tryscroll-local-file"), true, "local files render an HTML card")
+	areEqual(output.content.includes("localStorage.getItem"), true, "the card reads its data URL at runtime")
+	areEqual(editor.mainProgram.getAllErrors().length, 0, "local file source has no Scroll errors")
 }
 
 module.exports = { testParticles }

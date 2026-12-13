@@ -6,6 +6,7 @@ LocalStorageKeys.theme = "tryscroll-theme"
 LocalStorageKeys.editorVisible = "tryscroll-editorVisible"
 LocalStorageKeys.topBarVisible = "tryscroll-topBarVisible"
 LocalStorageKeys.datasetPrefix = "tryscroll-data-"
+LocalStorageKeys.filePrefix = "tryscroll-file-"
 
 const UrlKeys = {}
 

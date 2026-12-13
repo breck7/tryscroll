@@ -60,6 +60,14 @@ class ScrollFileEditor {
     const fusedFile = await this.getFusedFile()
     return fusedFile.scrollProgram.toString()
   }
+  async getBased64Codec() {
+    if (this._based64Codec !== undefined) return this._based64Codec
+    const file = this.fs.newFile("based64\n .", "/.based64-codec.scroll")
+    await file.singlePassFuse()
+    const particle = file.scrollProgram.getParticle("based64")
+    this._based64Codec = particle ? particle.codec : null
+    return this._based64Codec
+  }
   get bufferValue() {
     return this.parent.bufferValue
   }

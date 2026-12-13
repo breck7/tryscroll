@@ -3,7 +3,7 @@
 const { Disk } = require("scrollsdk/products/Disk.node.js")
 const path = require("path")
 const { TypeScriptRewriter } = require("scrollsdk/products/TypeScriptRewriter.js")
-const { ScrollFileSystem } = require("scrollsdk/products/ScrollFileSystem.js")
+const { getAppParsersCode } = require("./scripts/appParsers.js")
 
 // TryScroll Components
 const ourPaths = Disk.getFiles(path.join(__dirname, "components")).filter((path) => !path.includes(".test"))
@@ -22,6 +22,6 @@ const appCode = ourPaths
 Disk.write(path.join(__dirname, "dist", "app.js"), appCode)
 
 const AppConstants = {
-  parsers: new ScrollFileSystem(undefined, path.join(path.dirname(require.resolve("scroll/package.json")), "parsers")).defaultParserCode,
+  parsers: getAppParsersCode(),
 }
 Disk.write(path.join(__dirname, "dist", "constants.js"), `const AppConstants = ` + JSON.stringify(AppConstants))

@@ -17,6 +17,8 @@
 // document. Everything else can evolve independently.
 
 const { LocalStorageKeys } = require("./Types.js")
+const { isBased64Media, encodeMediaToBased64, mimeOf } = require("./Based64Import.js")
+const { MAX_LOCAL_FILE_BYTES, buildLocalFileBlock, saveLocalFile } = require("./LocalFileImport.js")
 
 const FileKinds = {
   scroll: "scroll",
@@ -471,8 +473,6 @@ const plainTextBlock = (text) => `plainText\n${indentLines(text)}`
 
 const fencedBlock = (cue, text) => `${cue}\n${indentLines(text)}`
 
-const wrapBase64 = (text, width = 76) => String(text).replace(new RegExp(`(.{${width}})`, "g"), "$1\n").trim()
-
 const textImport = (name, text) => ({
   kind: FileKinds.text,
   name,
@@ -500,14 +500,49 @@ const codeImport = (name, text, note = "") => ({
   warnings: [],
 })
 
-const binaryImport = (name, bytes) => ({
+const based64Import = (name, source) => ({
   kind: FileKinds.binary,
   name,
-  body: codeBlock("Base64", wrapBase64(bytesToBase64(bytes))),
+  body: source,
+  based64: true,
   direct: false,
   datasets: [],
   warnings: [],
 })
+
+const localFileImport = (name, mime, size, key, stored) => ({
+  kind: FileKinds.binary,
+  name,
+  body: fencedBlock("html", buildLocalFileBlock({ key, name, mime, size, stored })),
+  based64: false,
+  localFile: true,
+  stored: Boolean(stored),
+  direct: false,
+  datasets: [],
+  warnings: stored ? [] : [`Could not store ${name} in local storage.`],
+})
+
+const binaryImport = async (file, name, bytes, options = {}) => {
+  const mime = mimeOf(file) || "application/octet-stream"
+
+  if (isBased64Media(file) && options.getBased64Codec) {
+    try {
+      const codec = await options.getBased64Codec()
+      if (codec) {
+        const encode = options.encodeBased64Media || encodeMediaToBased64
+        return based64Import(name, await encode(file, codec))
+      }
+    } catch (err) {
+      console.warn(`Could not encode ${name} as Based64; using a local file card instead.`, err)
+    }
+  }
+
+  if (bytes.length > MAX_LOCAL_FILE_BYTES) return localFileImport(name, mime, bytes.length, "", false)
+
+  const dataUrl = `data:${mime};base64,${bytesToBase64(bytes)}`
+  const key = saveLocalFile(options.storage, name, dataUrl)
+  return localFileImport(name, mime, bytes.length, key || "", Boolean(key))
+}
 
 const dataImport = (name, extension, text, storage) => {
   const table = parseDataFile(text, extension)
@@ -600,12 +635,12 @@ const importOneFile = async (file, options = {}) => {
 
   if (kind === FileKinds.binary) {
     const bytes = new Uint8Array(await readArrayBuffer(file))
-    return binaryImport(name, bytes)
+    return await binaryImport(file, name, bytes, options)
   }
 
-  // Unknown extension: sniff the bytes so real binaries still become Base64.
+  // Unknown extension: sniff the bytes so real binaries still become Based64.
   const bytes = new Uint8Array(await readArrayBuffer(file))
-  if (looksBinary(bytes)) return binaryImport(name, bytes)
+  if (looksBinary(bytes)) return await binaryImport(file, name, bytes, options)
   return codeImport(name, decodeText(bytes))
 }
 
