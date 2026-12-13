@@ -20,12 +20,14 @@ class FileDropController {
     this._onWindowDragLeave = (event) => this._handleDragLeave(event)
     this._onWindowDrop = (event) => this._handleDrop(event)
     this._onMessage = (event) => this._handleMessage(event)
+    this._onPaste = (event) => this._handlePaste(event)
 
     window.addEventListener("dragenter", this._onWindowDragEnter, true)
     window.addEventListener("dragover", this._onWindowDragOver, true)
     window.addEventListener("dragleave", this._onWindowDragLeave, true)
     window.addEventListener("drop", this._onWindowDrop, true)
     window.addEventListener("message", this._onMessage)
+    window.addEventListener("paste", this._onPaste, true)
 
     this.overlay.addEventListener("dragover", (event) => {
       if (!this._hasFiles(event)) return
@@ -94,6 +96,43 @@ class FileDropController {
     this._cancelHide()
     this._hideOverlay()
     this._importFiles(files)
+  }
+
+  // Pasting onto the page works like dropping a file. Pasted files (images,
+  // copied files) always go through the drop importer. Pasted text does too,
+  // unless you're pasting into the editor or another text field, where a
+  // normal paste is what you want.
+  _handlePaste(event) {
+    const clipboard = event && event.clipboardData
+    if (!clipboard) return
+    const files = Array.from(clipboard.files || []).filter(Boolean)
+    if (files.length) {
+      event.preventDefault()
+      this._importFiles(files.map((file, index) => this._namePastedFile(file, index)))
+      return
+    }
+    if (this._isEditableTarget(event.target)) return
+    const text = clipboard.getData("text/plain")
+    if (!text || !text.trim()) return
+    event.preventDefault()
+    this._importFiles([pastedTextToFile(text)])
+  }
+
+  _isEditableTarget(target) {
+    if (!target || typeof target.closest !== "function") return false
+    return Boolean(target.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], .CodeMirror"))
+  }
+
+  // Screenshots come off the clipboard as "image.png" with no useful name.
+  _namePastedFile(file, index) {
+    if (file.name && file.name !== "image.png") return file
+    const ext = (file.type && file.type.split("/")[1]) || "bin"
+    const name = `pasted${index ? index + 1 : ""}.${ext.replace("jpeg", "jpg").replace(/\+.*/, "")}`
+    try {
+      return new File([file], name, { type: file.type })
+    } catch (err) {
+      return file
+    }
   }
 
   _handleMessage(event) {
@@ -199,4 +238,32 @@ class FileDropController {
   }
 }
 
-module.exports = { FileDropController }
+// Guess what kind of text was pasted so the importer treats it like the
+// matching dropped file.
+const sniffPastedText = (text) => {
+  const trimmed = text.trim()
+  if (/^[\[{]/.test(trimmed)) {
+    try {
+      JSON.parse(trimmed)
+      return "json"
+    } catch (err) {}
+  }
+  const lines = trimmed.split(/\r?\n/).filter((line) => line.trim())
+  if (lines.length >= 2) {
+    const sameCount = (sep) => {
+      const count = lines[0].split(sep).length
+      return count > 1 && lines.every((line) => line.split(sep).length === count)
+    }
+    if (sameCount("\t")) return "tsv"
+    if (sameCount(",")) return "csv"
+  }
+  return "txt"
+}
+
+const pastedTextToFile = (text) => {
+  const ext = sniffPastedText(text)
+  const types = { json: "application/json", tsv: "text/tab-separated-values", csv: "text/csv", txt: "text/plain" }
+  return new File([text], `pasted.${ext}`, { type: types[ext] })
+}
+
+module.exports = { FileDropController, sniffPastedText }
