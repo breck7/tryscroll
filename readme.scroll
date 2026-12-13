@@ -17,6 +17,21 @@ Everything after the `#` in the URL, or if that's empty everything after the `?`
 
 Legacy links still work and are upgraded on load: `?scroll=CODE`, an old share hash whose first line is `scroll` with an indented body, `?url=LINK`, and `#url LINK`. Those last two fetch the remote file into the editor, then upgrade the hash the same way.
 
+? What happens when I drag a file onto the page?
+Drop a file anywhere, including over the preview. The importer picks the right representation:
+* A `.scroll` file replaces the editor text exactly.
+* CSV, TSV, PSV, SSV, and JSON under 10kb become an inline `datatable` with a scatter plot and table.
+* Larger tables are normalized to CSV, saved in `localStorage` under a `tryscroll-data-` key, and referenced by `datatable`.
+* HTML, CSS, and JavaScript are nested under `html`, `css`, and `script` blocks.
+* A `.txt` file is loaded as text.
+* Everything else text-like is nested under `codeWithHeader`.
+* Binary files become a Base64 code block.
+
+Multiple files get headings and dinkus separators.
+
+? Where does the drop code live?
+`components/FileImport.js` classifies files and turns them into Scroll snippets. `components/FileDrop.js` owns the page overlay, drag events, toasts, and calls `pasteCodeCommand`. `components/Showcase.js` forwards file drops from the preview iframe, and `components/Types.js` holds the localStorage key prefix.
+
 # Maintenance Notes
 
 ? How do I run the tests?

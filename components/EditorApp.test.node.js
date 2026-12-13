@@ -5,7 +5,9 @@ const path = require("path")
 const { ScrollFileSystem } = require("scrollsdk/products/ScrollFileSystem.js")
 const parsersParser = require("scrollsdk/products/parsers.nodejs.js")
 const { EditorApp } = require("./EditorApp.js")
+const { ScrollFileEditor } = require("./ScrollFileEditor.js")
 const { LocalStorageKeys } = require("./Types.js")
+const { importDroppedFiles, parseDataFile, looksBinary, MAX_INLINE_DATA_BYTES } = require("./FileImport.js")
 const { parseUrlPayload, decodeUrlComponent } = require("../BrowserGlue.js")
 const parsersCode = new ScrollFileSystem(undefined, path.join(path.dirname(require.resolve("scroll/package.json")), "parsers")).defaultParserCode
 
@@ -135,6 +137,127 @@ testParticles.topBarVisibility = async (areEqual) => {
 	} finally {
 		delete global.localStorage
 	}
+}
+
+const makeFakeFile = (name, content, type = "") => {
+	const bytes = typeof content === "string" ? new TextEncoder().encode(content) : content
+	const slice = (start, end) => {
+		const part = bytes.slice(start, end)
+		return { arrayBuffer: async () => part.buffer.slice(part.byteOffset, part.byteOffset + part.byteLength) }
+	}
+	return {
+		name,
+		type,
+		size: bytes.byteLength,
+		text: async () => (typeof content === "string" ? content : new TextDecoder().decode(bytes)),
+		arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
+		slice,
+	}
+}
+
+const makeMemoryStorage = () => {
+	const map = new Map()
+	return {
+		map,
+		getItem: (key) => (map.has(key) ? map.get(key) : null),
+		setItem: (key, value) => map.set(key, String(value)),
+		removeItem: (key) => map.delete(key),
+	}
+}
+
+testParticles.fileImport = async (areEqual) => {
+	const scrollText = "title Dropped\nprintTitle\n"
+	const scroll = await importDroppedFiles([makeFakeFile("dropped.scroll", scrollText)], { storage: makeMemoryStorage() })
+	areEqual(scroll.scroll, scrollText, "a dropped scroll file becomes the document verbatim")
+
+	const text = "Hello from a text file.\n\nSecond paragraph."
+	const textResult = await importDroppedFiles([makeFakeFile("notes.txt", text)], { storage: makeMemoryStorage() })
+	areEqual(textResult.scroll, text, "a txt file is loaded as text")
+
+	const csv = "name,a,b\none,1,2\ntwo,2,4\nthree,3,9"
+	const smallData = await importDroppedFiles([makeFakeFile("points.csv", csv)], { storage: makeMemoryStorage() })
+	areEqual(smallData.scroll.includes("datatable"), true, "small data gets a datatable")
+	areEqual(smallData.scroll.includes("scatterplot"), true, "small data gets a scatter plot")
+	areEqual(smallData.scroll.includes("x a"), true, "the first numeric column becomes x")
+	areEqual(smallData.scroll.includes("y b"), true, "the second numeric column becomes y")
+	areEqual(smallData.scroll.includes("printTable"), true, "small data gets a table")
+	areEqual(smallData.scroll.includes("name,a,b"), true, "small data is inlined under data")
+	areEqual(smallData.results[0].datasets.length, 0, "small data is not written to localStorage")
+
+	const bigRows = Array.from({ length: 2500 }, (_, index) => `${index},${index * 2}`).join("\n")
+	const bigCsv = "a,b\n" + bigRows
+	areEqual(new TextEncoder().encode(bigCsv).length > MAX_INLINE_DATA_BYTES, true, "fixture is large")
+	const storage = makeMemoryStorage()
+	const bigData = await importDroppedFiles([makeFakeFile("big.csv", bigCsv)], { storage })
+	areEqual(bigData.scroll.includes("datatable tryscroll-data-"), true, "big data references a localStorage dataset")
+	areEqual(bigData.scroll.includes("scatterplot"), true, "big data still gets a scatter plot")
+	areEqual(bigData.scroll.includes("printTable"), true, "big data still gets a table")
+	areEqual(storage.map.size, 1, "big data writes one localStorage record")
+
+	const json = JSON.stringify([{ name: "one", a: 1, b: 2 }, { name: "two", a: 2, b: 4 }])
+	const jsonData = await importDroppedFiles([makeFakeFile("points.json", json)], { storage: makeMemoryStorage() })
+	areEqual(jsonData.scroll.includes("name,a,b"), true, "json is normalized into a CSV table")
+	areEqual(jsonData.scroll.includes("x a"), true, "json gets scatter axes")
+
+	const tsv = "name\ta\tb\none\t1\t2\ntwo\t2\t4"
+	const tsvData = await importDroppedFiles([makeFakeFile("points.tsv", tsv)], { storage: makeMemoryStorage() })
+	areEqual(tsvData.scroll.includes("name,a,b"), true, "tsv is normalized into a CSV table")
+
+	const single = await importDroppedFiles([makeFakeFile("values.csv", "value\n5\n9\n13")], { storage: makeMemoryStorage() })
+	areEqual(single.scroll.includes("x row"), true, "a one-column table gets a row index for x")
+	areEqual(single.scroll.includes("y value"), true, "a one-column table plots its value on y")
+
+	const html = await importDroppedFiles([makeFakeFile("index.html", "<h1>Hello</h1>")], { storage: makeMemoryStorage() })
+	areEqual(html.scroll.includes("html\n <h1>Hello</h1>"), true, "html is nested under an html block")
+
+	const css = await importDroppedFiles([makeFakeFile("site.css", "body { color: red; }")], { storage: makeMemoryStorage() })
+	areEqual(css.scroll.includes("css\n body { color: red; }"), true, "css is nested under a css block")
+
+	const js = await importDroppedFiles([makeFakeFile("app.js", 'console.log("hi")')], { storage: makeMemoryStorage() })
+	areEqual(js.scroll.includes('script\n console.log("hi")'), true, "javascript is nested under a script block")
+
+	const python = await importDroppedFiles([makeFakeFile("main.py", 'print("hi")')], { storage: makeMemoryStorage() })
+	areEqual(python.scroll.includes("codeWithHeader main.py"), true, "other text files are nested under code")
+
+	const mysteryText = await importDroppedFiles([makeFakeFile("notes.mystery", "hello")], { storage: makeMemoryStorage() })
+	areEqual(mysteryText.scroll.includes("codeWithHeader notes.mystery"), true, "unknown text files are nested under code")
+
+	const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 1, 2, 3])
+	const expectedBase64 = Buffer.from(pngBytes).toString("base64")
+	const png = await importDroppedFiles([makeFakeFile("pixel.png", pngBytes)], { storage: makeMemoryStorage() })
+	areEqual(png.scroll.includes("Base64"), true, "binary files are labeled Base64")
+	areEqual(png.scroll.includes(expectedBase64), true, "binary files become Base64 content")
+
+	const unknownBinary = await importDroppedFiles([makeFakeFile("mystery", new Uint8Array([0, 1, 2, 3, 4]))], { storage: makeMemoryStorage() })
+	areEqual(unknownBinary.results[0].kind, "binary", "unknown bytes are detected as binary")
+	areEqual(looksBinary(new Uint8Array([0])), true, "NUL bytes are binary")
+	areEqual(looksBinary(new TextEncoder().encode("plain text")), false, "normal text is not binary")
+
+	const parsed = parseDataFile('name,note\nalice,"hello, world"\nbob,"line one\nline two"', "csv")
+	areEqual(parsed.rows.length, 2, "quoted newlines stay inside one row")
+	areEqual(parsed.rows[0].note, "hello, world", "quoted commas stay in one cell")
+	areEqual(parsed.rows[1].note, "line one\nline two", "quoted newlines stay in one cell")
+
+	const multi = await importDroppedFiles(
+		[makeFakeFile("one.csv", "a,b\n1,2"), makeFakeFile("two.csv", "a,b\n3,4")],
+		{ storage: makeMemoryStorage() },
+	)
+	areEqual(multi.scroll.includes("## one.csv"), true, "multiple files get headings")
+	areEqual(multi.scroll.includes("## two.csv"), true, "every dropped file gets a section")
+	areEqual(multi.results.length, 2, "multiple files are all imported")
+}
+
+testParticles.droppedDataCompiles = async (areEqual) => {
+	const csv = "name,a,b\none,1,2\ntwo,2,4\nthree,3,9"
+	const imported = await importDroppedFiles([makeFakeFile("points.csv", csv)], { storage: makeMemoryStorage() })
+	const editor = new ScrollFileEditor(parsersCode, { bufferValue: imported.scroll, fileName: "tryscroll.scroll", rootUrl: "" })
+	await editor.buildMainProgram()
+	const output = editor.mainOutput
+	areEqual(output.type, "html", "dropped data compiles to html")
+	areEqual(output.content.includes('<table id="table'), true, "dropped data renders a table")
+	areEqual(output.content.includes("<td>one</td>"), true, "dropped data keeps its rows")
+	areEqual(output.content.includes("Plot.dot"), true, "dropped data renders a scatter plot")
+	areEqual(editor.mainProgram.getAllErrors().length, 0, "dropped data has no Scroll errors")
 }
 
 module.exports = { testParticles }

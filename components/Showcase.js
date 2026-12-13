@@ -25,9 +25,22 @@ class ShowcaseComponent extends AbstractParticleComponentParser {
       content = `<pre>${content}</pre>`
     }
 
+    // Always-on styles for rendered content. These survive the full-width
+    // preview mode that disables the reading-measure frame style below.
+    const baseStyle = `<style id="tryscroll-base">
+      html { box-sizing: border-box; }
+      img, svg, video, table, iframe, pre, .scrollCodeBlock, .scrollTable, [id^="plot"] { max-width: 100%; }
+      [id^="plot"] { overflow-x: auto; }
+      [id^="plot"] svg { max-width: 100%; height: auto; }
+      .scrollTable { width: 100%; border-collapse: collapse; margin: 1.25em 0; }
+      .scrollTable th, .scrollTable td { padding: 8px 10px; border-bottom: 1px solid rgba(0, 0, 0, 0.12); text-align: left; vertical-align: top; }
+      .scrollTable thead th { border-bottom: 2px solid rgba(0, 0, 0, 0.35); font-weight: 700; }
+      .scrollTable tbody tr:nth-child(even) { background: rgba(0, 0, 0, 0.035); }
+      .dt-search, .dt-layout-row, .dt-container { max-width: 100%; overflow-x: auto; }
+    </style>`
+
     // Comfortable reading measure for the preview iframe, regardless of theme.
     const frameStyle = `<style id="tryscroll-frame">
-      html { box-sizing: border-box; }
       body {
         padding: 32px 40px 80px !important;
         max-width: 46rem;
@@ -35,17 +48,13 @@ class ShowcaseComponent extends AbstractParticleComponentParser {
         margin-right: auto !important;
         box-sizing: border-box;
       }
-      img, svg, video, table, iframe, pre, .scrollCodeBlock, .scrollTable, [id^="plot"] { max-width: 100%; }
-      [id^="plot"] { overflow-x: auto; }
-      [id^="plot"] svg { max-width: 100%; height: auto; }
-      .scrollTable { width: 100%; }
-      .dt-search, .dt-layout-row, .dt-container { max-width: 100%; overflow-x: auto; }
       @media (max-width: 640px) {
         body { padding: 20px 18px 64px !important; }
       }
     </style>`
-    if (/<body\b[^>]*>/i.test(content)) content = content.replace(/<body\b[^>]*>/i, (m) => m + frameStyle)
-    else content = frameStyle + content
+    const styles = baseStyle + frameStyle
+    if (/<body\b[^>]*>/i.test(content)) content = content.replace(/<body\b[^>]*>/i, (m) => m + styles)
+    else content = styles + content
 
     // Add scroll restoration script
     const scrollScript = `
@@ -67,6 +76,11 @@ class ShowcaseComponent extends AbstractParticleComponentParser {
               var year = match[1] + match[2]
               if (year >= 1900 && year <= 2100) node.textContent = year
             })
+            // The scatterplot parser appends a text mark even without a label.
+            // Hide that literal "undefined" so drops get a clean scatter plot.
+            document.querySelectorAll('[id^="plot"] svg text').forEach(function(node) {
+              if ((node.textContent || "").trim() === "undefined") node.remove()
+            })
           } catch (err) {}
           window.scrollTo(${scrollLeft}, ${scrollTop});
           window.parent.postMessage('iframeReady', '*');
@@ -75,6 +89,33 @@ class ShowcaseComponent extends AbstractParticleComponentParser {
         else window.addEventListener('load', notifyParent)
         setTimeout(notifyParent, 600)
         setTimeout(notifyParent, 1200)
+
+        // File drops inside the preview belong to the editor above us.
+        function isFileDrag(event) {
+          return Boolean(event.dataTransfer && Array.from(event.dataTransfer.types || []).indexOf("Files") > -1)
+        }
+        document.addEventListener("dragenter", function(event) {
+          if (!isFileDrag(event)) return
+          event.preventDefault()
+          window.parent.postMessage({ type: "tryscroll-drop-drag", active: true }, "*")
+        }, true)
+        document.addEventListener("dragover", function(event) {
+          if (!isFileDrag(event)) return
+          event.preventDefault()
+          if (event.dataTransfer) event.dataTransfer.dropEffect = "copy"
+        }, true)
+        document.addEventListener("dragleave", function(event) {
+          if (!isFileDrag(event)) return
+          window.parent.postMessage({ type: "tryscroll-drop-drag", active: false }, "*")
+        }, true)
+        document.addEventListener("drop", function(event) {
+          var files = event.dataTransfer && event.dataTransfer.files
+          if (!files || !files.length) return
+          event.preventDefault()
+          try {
+            window.parent.postMessage({ type: "tryscroll-drop-files", files: Array.from(files) }, "*")
+          } catch (err) {}
+        }, true)
       </script>
     `
 

@@ -10,6 +10,7 @@ const { ScrollFileEditor } = require("./ScrollFileEditor.js")
 const { EditorHandleComponent } = require("./EditorHandle.js")
 const { BrandComponent, ViewToggleComponent, EditorToggleComponent, TopBarToggleComponent, TopBarRevealComponent, ThemeToggleComponent } = require("./TopBar.js")
 const { ShowcaseComponent } = require("./Showcase.js")
+const { FileDropController } = require("./FileDrop.js")
 const { LocalStorageKeys } = require("./Types.js")
 
 class githubTriangleComponent extends AbstractParticleComponentParser {
@@ -154,6 +155,11 @@ class EditorApp extends AbstractParticleComponentParser {
     this.applyEditorVisibility()
     this.applyTopBarVisibility()
     this.renderAndGetRenderReport(willowBrowser.getBodyStumpParticle())
+
+    if (!this.isNodeJs()) {
+      this.fileDrop = new FileDropController(this)
+      this.fileDrop.install()
+    }
 
     const keyboardShortcuts = this._getKeyboardShortcuts()
     Object.keys(keyboardShortcuts).forEach((key) => {

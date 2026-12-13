@@ -408,6 +408,92 @@ html.is-narrow .AbstractGithubTriangleComponent img {
 	filter: invert(1);
 }
 
+.FileDropOverlay {
+	position: fixed;
+	inset: 0;
+	z-index: 9999;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	background: rgba(24, 24, 27, 0.55);
+	backdrop-filter: blur(3px);
+}
+
+.FileDropOverlay.is-active {
+	display: flex;
+}
+
+.FileDropOverlay-card {
+	width: min(420px, 100%);
+	padding: 34px 30px;
+	border-radius: 18px;
+	background: var(--bg);
+	color: var(--text);
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	box-shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
+	text-align: center;
+}
+
+.FileDropOverlay-icon {
+	font-size: 34px;
+	line-height: 1;
+	margin-bottom: 12px;
+	color: var(--accent);
+}
+
+.FileDropOverlay-title {
+	font-size: 20px;
+	font-weight: 650;
+	letter-spacing: -0.02em;
+	margin-bottom: 6px;
+}
+
+.FileDropOverlay-subtitle {
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--chromeMuted);
+}
+
+.FileDropToast {
+	position: fixed;
+	left: 50%;
+	bottom: 24px;
+	z-index: 10001;
+	max-width: min(90vw, 680px);
+	padding: 10px 16px;
+	border-radius: 999px;
+	background: var(--chromeText);
+	color: var(--chromeColor);
+	font-size: 13px;
+	line-height: 1.3;
+	text-align: center;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.24);
+	opacity: 0;
+	pointer-events: none;
+	transform: translate(-50%, 12px);
+	transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.FileDropToast.is-active {
+	opacity: 1;
+	transform: translate(-50%, 0);
+}
+
+.FileDropToast.is-error {
+	background: #b91c1c;
+	color: #ffffff;
+}
+
+html.theme-dark .FileDropOverlay-card {
+	border-color: rgba(255, 255, 255, 0.14);
+}
+
+html.theme-dark .FileDropToast {
+	background: var(--chromeText);
+	color: var(--chromeColor);
+}
+
 html.theme-dark {
 	--chromeColor: #16161a;
 	--chromeText: #f4f4f5;
