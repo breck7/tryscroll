@@ -1346,6 +1346,77 @@ html.theme-dark .ExamplesHeader {
 html.theme-dark .ExampleItem.is-active {
 	border-color: rgba(255, 255, 255, 0.12);
 }
+
+/* Dark theme syntax colors. codeMirror.css only defines light colors (for example
+   .cm-string is #333), so without these, prose lines render dark gray on black.
+   Every color here meets WCAG AA (4.5:1 or better) on the dark editor background. */
+html.theme-dark .cm-s-default .cm-string,
+html.theme-dark .cm-s-default .cm-variable,
+html.theme-dark .cm-s-default .cm-punctuation,
+html.theme-dark .cm-s-default .cm-property,
+html.theme-dark .cm-s-default .cm-operator {
+	color: #e4e4e7;
+}
+html.theme-dark .cm-s-default .cm-keyword {
+	color: #c084fc;
+}
+html.theme-dark .cm-s-default .cm-atom {
+	color: #22d3ee;
+}
+html.theme-dark .cm-s-default .cm-number,
+html.theme-dark .cm-s-default .cm-variable-3,
+html.theme-dark .cm-s-default .cm-type {
+	color: #2dd4bf;
+}
+html.theme-dark .cm-s-default .cm-def,
+html.theme-dark .cm-s-default .cm-link {
+	color: #60a5fa;
+}
+html.theme-dark .cm-s-default .cm-variable-2,
+html.theme-dark .cm-s-default .cm-header {
+	color: #93c5fd;
+}
+html.theme-dark .cm-s-default .cm-comment {
+	color: #94a3b8;
+}
+html.theme-dark .cm-s-default .cm-string-2,
+html.theme-dark .cm-s-default .cm-quote,
+html.theme-dark .cm-positive {
+	color: #4ade80;
+}
+html.theme-dark .cm-s-default .cm-meta,
+html.theme-dark .cm-s-default .cm-qualifier,
+html.theme-dark .cm-s-default .cm-hr,
+html.theme-dark .cm-noPaintDefinedInParsers {
+	color: #a1a1aa;
+}
+html.theme-dark .cm-s-default .cm-builtin {
+	color: #a78bfa;
+}
+html.theme-dark .cm-s-default .cm-bracket {
+	color: #a8a29e;
+}
+html.theme-dark .cm-s-default .cm-tag {
+	color: #fb923c;
+}
+html.theme-dark .cm-s-default .cm-attribute {
+	color: #38bdf8;
+}
+html.theme-dark .cm-s-default .cm-error,
+html.theme-dark .cm-negative,
+html.theme-dark .cm-invalidchar {
+	color: #f87171;
+	text-decoration-color: #f87171;
+}
+html.theme-dark .CodeMirror-selected {
+	background: #2e3440;
+}
+html.theme-dark .CodeMirror-focused .CodeMirror-selected {
+	background: #3b4252;
+}
+html.theme-dark #codeErrorsConsole {
+	color: #a1a1aa;
+}
 </style>
 <script  src="./dist/libs.js"></script>
 <script  src="./.d3.js"></script>
