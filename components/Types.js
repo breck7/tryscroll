@@ -5,6 +5,7 @@ LocalStorageKeys.editorStartWidth = "editorStartWidth"
 LocalStorageKeys.theme = "tryscroll-theme"
 LocalStorageKeys.editorVisible = "tryscroll-editorVisible"
 LocalStorageKeys.topBarVisible = "tryscroll-topBarVisible"
+LocalStorageKeys.examplesOpen = "tryscroll-examplesOpen"
 LocalStorageKeys.datasetPrefix = "tryscroll-data-"
 LocalStorageKeys.filePrefix = "tryscroll-file-"
 

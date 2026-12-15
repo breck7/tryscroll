@@ -11,6 +11,7 @@ inlineCss public/codeMirror.css public/app.css
 ./.d3.js
 ./lodash.min.js
 ./dist/constants.js
+./dist/examples.js
 ./dist/app.js
 
 script

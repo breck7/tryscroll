@@ -1,0 +1,516 @@
+buildJs dist/examples.js
+examples.parsers
+
+// The examples in the Try Scroll sidebar, in order. Run npm run build after editing.
+// Each one is an example line with its title, an indented description line,
+// and an indented source block with the Scroll code indented two spaces.
+// Blank lines and deeper indentation inside a source block are kept as written.
+
+script const TryScrollExamples = []; if (typeof module !== "undefined") module.exports = { TryScrollExamples }
+
+example Learn Scroll in 60 Seconds (Seriously)
+ description The whole language on one screen: headings, links, lists, tasks and the indent trick.
+ source
+  title Learn Scroll in 60 Seconds
+  printTitle
+  theme gazette
+
+  Every line is a _particle_. The first word usually decides what it does. Everything else is just text.
+
+  # Headings start with a pound sign
+  ## Two for a smaller one
+
+  Bold is *stars*, italics are _underscores_, and code is `backticks`.
+
+  Links go _after_ your sentence, so the writing stays readable.
+   https://scroll.surf Links
+
+  - Lists are dashes
+  - No closing tags
+  - Ever
+
+  [] Tasks are brackets
+  [x] Finished ones get an x
+
+  ? So what is the indent trick?
+  Indent a line under another and it becomes its child. Children configure their parent:
+
+  code
+   image photo.jpg
+    caption This caption belongs to the image above it.
+
+  That's it. You now know Scroll. Pick another example on the left to see what it can do.
+
+example You Don't Need a Database Anymore
+ description A ScrollSet: typed columns, plain-text rows, and a sorted table and chart derived from them.
+ source
+  title You Don't Need a Database Anymore
+  printTitle
+  theme gazette
+
+  This page _is_ the database. The schema is a few typed parsers, every row is plain text, and the report at the bottom queries them. Try changing a year to "soon": the editor flags it instantly.
+
+  idParser
+   extends abstractIdParser
+  appearedParser
+   extends abstractIntegerMeasureParser
+   description Year of first release
+  creatorParser
+   extends abstractStringMeasureParser
+   description Who created it
+  starsParser
+   extends abstractIntegerMeasureParser
+   description GitHub stars, in thousands
+  typedParser
+   extends abstractBooleanMeasureParser
+   description Has static types
+
+  id Python
+  appeared 1991
+  creator Guido van Rossum
+  stars 61
+  typed false
+
+  id Go
+  appeared 2009
+  creator Rob Pike, Ken Thompson and Robert Griesemer
+  stars 121
+  typed true
+
+  id Rust
+  appeared 2010
+  creator Graydon Hoare
+  stars 95
+  typed true
+
+  id TypeScript
+  appeared 2012
+  creator Anders Hejlsberg
+  stars 99
+  typed true
+
+  id Zig
+  appeared 2015
+  creator Andrew Kelley
+  stars 32
+  typed true
+
+  id Ruby
+  appeared 1995
+  creator Yukihiro Matsumoto
+  stars 22
+  typed false
+
+  # The report
+  concepts
+   orderBy -stars
+    printTable
+   barchart
+    x id
+    y stars
+    title GitHub stars (thousands)
+
+  tableSearch
+
+example Forget <img>, <video> and <script>. Just Write the Filename.
+ description Images, video, audio, CSS, JS and other Scroll files: one line each, no tags.
+ source
+  title Forget img, video and script tags. Just write the filename.
+  printTitle
+  theme prestige
+
+  In Scroll, a line that is just a filename or a URL does the right thing. Images, video, audio, stylesheets, scripts and even other Scroll files. Nothing to memorize.
+
+  ## An image is one line
+  https://scroll.surf/evolutionOfScroll.png
+   caption The evolution of Scroll. That was a single line.
+
+  ## So is a video
+  https://try.scroll.surf/spirit.mp4
+
+  ## And audio
+  https://try.scroll.surf/sipOfCoffee.m4a
+
+  ## Import another Scroll file from anywhere
+  This list lives in a different file on scroll.surf:
+
+  https://scroll.surf/tests/lists.scroll
+
+  ## A stylesheet and a script
+  https://cdn.jsdelivr.net/npm/animate.css@4.1.1/animate.min.css
+  https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js
+
+  This line is animated by the CSS file, and the button below uses the JS file. Click it.
+   class animate__animated animate__tada animate__repeat-2
+
+  scrollButton Throw confetti
+   onclick confetti({ particleCount: 160, spread: 90 })
+
+example This Chart Took 5 Lines
+ description Paste data, add timeseries, get an interactive multi-line chart.
+ source
+  title This Chart Took 5 Lines
+  printTitle
+  theme gazette
+
+  Commits per day from three legendary programmers. The data is plain CSV. The chart is the last five lines. Change a number and watch the line move. Click a name in the legend to hide it.
+
+  datatable
+   data
+    date,mitchellh,breck7,torvalds
+    2026-12-01,22,7,12
+    2026-12-02,35,12,9
+    2026-12-03,18,25,14
+    2026-12-04,51,5,15
+    2026-12-05,16,11,9
+    2026-12-06,5,9,8
+    2026-12-07,48,13,7
+    2026-12-08,14,46,3
+    2026-12-09,38,8,6
+    2026-12-10,29,31,11
+    2026-12-11,41,19,10
+    2026-12-12,12,27,4
+   timeseries
+    title Commits per day
+    subtitle Three programmers, twelve days
+    yLabel commits
+    window 2
+
+example Excel Who? Sort, Filter & Group in Plain Text
+ description Inline CSV piped through where, orderBy and groupBy into a table and a chart.
+ source
+  title Excel Who? Sort, Filter and Group in Plain Text
+  printTitle
+  theme gazette
+
+  Paste a CSV. Pipe it through *where*, *orderBy* and *groupBy* by indenting. No formulas. No Python. The table is searchable and sortable too.
+
+  datatable
+   data
+    city,country,millions,coffeeShops
+    Tokyo,Japan,37.4,4200
+    Delhi,India,32.9,900
+    Shanghai,China,29.2,8500
+    Sao Paulo,Brazil,22.6,3100
+    Mexico City,Mexico,22.3,2600
+    Cairo,Egypt,22.2,700
+    Mumbai,India,21.3,1100
+    Beijing,China,21.0,5300
+    Osaka,Japan,19.1,2300
+    New York,USA,18.9,3500
+    Los Angeles,USA,12.5,2700
+    Seattle,USA,4.1,2100
+   where millions > 15
+    orderBy -millions
+     printTable
+   groupBy country
+    reduce coffeeShops sum shops
+    orderBy -shops
+     barchart
+      x country
+      y shops
+      title Coffee shops by country
+
+  tableSearch
+
+example Data Science Without Writing Python
+ description A built-in dataset, a scatterplot and a grouped average in a dozen lines.
+ source
+  title Data Science Without Writing Python
+  printTitle
+  theme gazette
+
+  Fisher's famous iris dataset ships with Scroll. Plot it, group it and summarize it in about a dozen lines.
+
+  iris
+   scatterplot
+    x sepal_length
+    y petal_length
+    fill species
+    title Petal length vs sepal length
+   groupBy species
+    reduce petal_length mean avgPetal
+    barchart
+     x species
+     y avgPetal
+     title Average petal length
+    printTable
+
+example Build a Game in 20 Lines of Plain Text
+ description Invent a tiny Family Feud language inline, then play it. Click the tiles.
+ source
+  title Build a Game in 20 Lines of Plain Text
+  printTitle
+  theme gazette
+
+  The first 15 lines below invent a brand new keyword called *feud*. The rest of the page is written in it. Click the tiles to reveal answers.
+
+  feudParser
+   extends abstractScrollParser
+   cueFromId
+   catchAllAtomType stringAtom
+   catchAllParser feudAnswerParser
+   javascript
+    buildHtml() {
+     const tiles = this.map(a => {
+      const pts = a.getAtom(0), text = a.getLine().split(" ").slice(1).join(" ")
+      const click = "if(!this.dataset.open){this.dataset.open=1;this.innerHTML=this.dataset.a;var s=this.closest('.feud').querySelector('.feudScore');s.textContent=+s.textContent+" + pts + "}"
+      return '<div class="feudTile" data-a="' + text + ' <b>' + pts + '</b>" onclick="' + click + '">?</div>'
+     }).join("")
+     return '<div class="feud"><div class="feudQ">' + this.content + '</div><div class="feudScore">0</div><div class="feudBoard">' + tiles + '</div></div>'
+    }
+  feudAnswerParser
+   catchAllAtomType stringAtom
+
+  css
+   .feud{background:linear-gradient(#0d2b7a,#06154a);color:#fff;border-radius:16px;padding:20px;margin:20px 0;font-family:system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+   .feudQ{font-weight:700;font-size:18px;text-align:center}
+   .feudScore{margin:12px auto;width:90px;text-align:center;font-size:28px;font-weight:800;background:#000;color:#ffd23f;border-radius:10px;padding:4px}
+   .feudBoard{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+   .feudTile{background:#1f4fd1;border:2px solid #8fb0ff;border-radius:8px;padding:12px;text-align:center;cursor:pointer;font-weight:700;display:flex;justify-content:space-between;gap:8px}
+   .feudTile:not([data-open]){justify-content:center;font-size:20px}
+   .feudTile b{color:#ffd23f}
+
+  feud We surveyed 100 people: name something you do on Christmas morning
+   38 Open presents
+   21 Drink coffee
+   14 Eat breakfast
+   11 Go to church
+   9 Call family
+   7 Sleep in
+
+  feud Name a reason you would be late to work
+   41 Traffic
+   23 Overslept
+   15 Car trouble
+   12 Kids
+   9 Bad weather
+
+example Invent Your Own HTML Tag in 7 Lines
+ description Define new keywords right inside the document, with type checking for free.
+ source
+  title Invent Your Own HTML Tag in 7 Lines
+  printTitle
+  theme gazette
+
+  Scroll grows from inside the document. These seven lines create a brand new keyword called *callout*:
+
+  calloutParser
+   extends scrollParagraphParser
+   cueFromId
+   javascript
+    buildHtml() {
+     return '<div style="padding:14px 18px;border-left:5px solid #e8a317;background:#fff6dc;border-radius:8px;margin:14px 0">' + super.buildHtml() + '</div>'
+    }
+
+  Now use it like it was always part of the language:
+
+  callout Links and *bold* still work inside, because callout extends the paragraph parser.
+   https://scroll.surf Links
+
+  Parsers can have typed arguments too. This one only accepts a number:
+
+  ratingParser
+   extends abstractScrollParser
+   cueFromId
+   atoms cueAtom numberAtom
+   javascript
+    buildHtml() {
+     const n = Math.max(0, Math.min(5, Math.round(+this.getAtom(1))))
+     return '<div style="font-size:30px;color:#e8a317;letter-spacing:4px">' + "\u2605".repeat(n) + "\u2606".repeat(5 - n) + '</div>'
+    }
+
+  rating 4
+
+  Change the 4 to a word and the editor flags the error instantly.
+
+example A Web Form in 11 Lines. No Backend Required.
+ description Typed fields become a validated form that emails you the answers.
+ source
+  title A Web Form in 11 Lines. No Backend Required.
+  printTitle
+  theme prestige
+
+  Each field is a typed parser. classicForm turns them into a validated web form that emails you the answers. Required fields are enforced and the email field checks for an @.
+
+  nameParser
+   extends abstractIdParser
+   description Your name
+  emailParser
+   extends abstractEmailMeasureParser
+   description you@example.com
+   boolean isMeasureRequired true
+  ideaParser
+   extends abstractTextareaMeasureParser
+   description What should we build next?
+
+  classicForm hello@example.com Join the waitlist
+
+example Your Resume, Zero HTML
+ description A polished one-page resume from plain text you can version in git.
+ source
+  title Ada Lovelace - Resume
+  theme roboto
+
+  center
+  # Ada Lovelace
+  center
+  Mathematician and the world's first programmer. London. ada@example.com
+   mailto:ada@example.com ada@example.com
+
+  dashboard
+   1843 First published algorithm
+   3x Length of my notes vs. the paper
+   200 Years of influence
+
+  ## Experience
+
+  ### Lead Analyst, The Analytical Engine - 1842 to 1843
+  - Translated and *tripled* Menabrea's paper on Babbage's engine
+  - Wrote Note G, the first algorithm meant for a machine
+  - Predicted computers would one day compose music
+
+  ### Researcher, Mathematical Correspondence - 1840 to 1842
+  - Studied calculus with Augustus De Morgan
+  - Developed what I called "poetical science"
+
+  ## Skills
+  thinColumns 3
+  - Algorithms
+  - Calculus
+  - Bernoulli numbers
+  - Technical writing
+  - Visionary thinking
+  - Punch cards
+  endColumns
+
+  ## Education
+  Private tutoring in mathematics and science, 1820s to 1830s.
+
+  > "The Analytical Engine weaves algebraic patterns just as the Jacquard loom weaves flowers and leaves."
+
+example A Slide Deck in 16 Lines. No PowerPoint.
+ description Every *** starts a new slide. Use the arrow keys or click the arrows.
+ source
+  font Arial
+  slideshow
+
+  ***
+
+  # Scroll makes slides
+
+  Use the arrow keys or click the arrows to advance.
+
+  ***
+
+  # Every three stars is a new slide
+
+  No templates. No dragging boxes around. Just text.
+
+  ***
+
+  # Everything works in slides
+
+  - Lists
+  - *Bold* and _italics_
+  - Links, charts, math, code
+
+  ***
+
+  # The End
+
+  Four stars ends the deck.
+
+  ****
+
+example Math That Looks Like a Textbook
+ description KaTeX equations and code blocks, with the source shown above each one.
+ source
+  title Math That Looks Like a Textbook
+  printTitle
+  theme gazette
+
+  Write LaTeX under a katex line and it typesets beautifully. belowAsCode shows the source of the next block, so readers can learn as they read.
+
+  belowAsCode
+  katex
+   e^{i\pi} + 1 = 0
+
+  The Gaussian integral:
+  katex
+   \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+
+  The Basel problem:
+  katex
+   \sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}
+
+  Code blocks are just as simple:
+  belowAsCode
+  code
+   const fib = n => n < 2 ? n : fib(n - 1) + fib(n - 2)
+   console.log(fib(20)) // 6765
+
+example Write a Beautiful Essay With Almost No Markup
+ description Bylines, footnotes, quotes and collapsible notes in a clean reading theme.
+ source
+  title Why Plain Text Wins
+  authors Breck Yunits
+   https://breck.lol Breck Yunits
+  date 12/14/2026
+  theme gazette
+  printTitle
+  printAuthors
+
+  The most durable files on your computer are plain text.^durable Word processors come and go. Text stays readable for decades.
+
+  Scroll keeps your writing in plain text but publishes it like a magazine. Notice there are no tags anywhere in this file.
+
+  > Simplicity is prerequisite for reliability.
+   - Edsger Dijkstra
+
+  ***
+
+  ## Footnotes without the fuss
+  Put a caret and a name after a word, then define the note anywhere. Scroll numbers and links them for you.
+
+  ## Fold away the details
+  expander Why does that matter?
+  Readers skim. Expanders let them dig in only when they want to.
+
+  ****
+
+  ^durable Text from the 1970s still opens fine today. Try that with a 1995 word processor file.
+
+example Heatmaps and Sparklines in One Line Each
+ description GitHub-style heatmaps and tiny inline charts with almost no syntax.
+ source
+  title Heatmaps and Sparklines in One Line Each
+  printTitle
+  theme gazette
+
+  A heatrix turns rows of numbers into a GitHub-style heatmap. Quoted values become labels.
+
+  heatrix
+   'Mon 'Tue 'Wed 'Thu 'Fri 'Sat 'Sun
+   4 11 23 37 3 14 12
+   8 2 40 19 25 1 0
+   15 30 9 50 44 6 2
+
+  A sparkline is one line:
+
+  sparkline 5 7 27 87 300 17 10 5
+
+  And a quick bar chart from inline data:
+
+  datatable
+   data
+    language,stars
+    Python,61
+    Go,121
+    Rust,95
+    Zig,32
+   barchart
+    x language
+    y stars
+    fill green
+    title GitHub stars (thousands)

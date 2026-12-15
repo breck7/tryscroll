@@ -24,7 +24,7 @@
     "test": "node testAll.js",
     "beta": "npm run up",
     "postinstall": "node scripts/install-sdk.js",
-    "build": "node build.js && scroll build dist/libs.scroll && scroll build"
+    "build": "node build.js && scroll build examples.scroll && scroll build dist/libs.scroll && scroll build"
   },
   "repository": {
     "type": "git",

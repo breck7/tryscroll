@@ -331,6 +331,70 @@ testParticles.localFileCompiles = async (areEqual) => {
 	areEqual(editor.mainProgram.getAllErrors().length, 0, "local file source has no Scroll errors")
 }
 
+testParticles.examples = async (areEqual) => {
+	// The examples live in examples.scroll, which buildJs compiles to dist/examples.js.
+	const path = require("path")
+	const fs = require("fs")
+	const { ScrollFileSystem } = require("scrollsdk/products/ScrollFileSystem.js")
+	const sourcePath = path.join(__dirname, "..", "examples.scroll")
+	const sfs = new ScrollFileSystem()
+	sfs.setDefaultParserFromString(parsersCode)
+	const file = sfs.newFile(fs.readFileSync(sourcePath, "utf8"), sourcePath)
+	await file.singlePassFuse()
+	const program = file.scrollProgram
+	areEqual(program.getAllErrors().length, 0, "examples.scroll has no Scroll errors")
+	const js = program.compileTo("Js")
+	const shim = { exports: {} }
+	new Function("module", js)(shim)
+	const EXAMPLES = shim.exports.TryScrollExamples
+	areEqual(EXAMPLES.length >= 10, true, "at least 10 examples")
+	const built = require("../dist/examples.js").TryScrollExamples
+	areEqual(JSON.stringify(built), JSON.stringify(EXAMPLES), "dist/examples.js is up to date with examples.scroll (run npm run build)")
+	areEqual(require("./Examples.js").EXAMPLES, built, "the sidebar reads the compiled examples")
+	const multi = EXAMPLES.find((example) => example.code.includes("\n\n"))
+	areEqual(!!multi, true, "blank lines inside an example source survive")
+	areEqual(EXAMPLES.some((example) => /\n   +\S/.test(example.code)), true, "nested indentation inside an example source survives")
+	for (const example of EXAMPLES) {
+		areEqual(!!(example.title && example.description && example.code), true, "example has title, description and code: " + example.title)
+		const editor = new ScrollFileEditor(parsersCode, { bufferValue: example.code, fileName: "tryscroll.scroll", rootUrl: "" })
+		await editor.buildMainProgram()
+		areEqual(editor.mainProgram.getAllErrors().length, 0, "example compiles with no errors: " + example.title)
+		areEqual(editor.mainOutput.content.length > 200, true, "example renders HTML: " + example.title)
+	}
+	const app = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+	areEqual(!!app.getParticle("ExamplesSidebarComponent"), true, "the examples sidebar is in the app tree")
+	areEqual(app.examplesOpen, true, "examples start open for new visitors")
+	app.toggleExamplesCommand()
+	areEqual(app.examplesOpen, false, "toggle closes examples")
+	app.toggleExamplesCommand(true)
+	areEqual(app.examplesOpen, true, "toggle opens examples")
+}
+
+testParticles.examplesDefaultOpen = async (areEqual) => {
+	areEqual(LocalStorageKeys.examplesOpen, "tryscroll-examplesOpen", "localStorage key follows the tryscroll- prefix")
+	const store = {}
+	global.localStorage = {
+		getItem: (k) => (k in store ? store[k] : null),
+		setItem: (k, v) => {
+			store[k] = String(v)
+		},
+	}
+	try {
+		const first = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+		areEqual(first.examplesOpen, true, "a first visit opens the examples")
+		first.toggleExamplesCommand(false)
+		areEqual(store[LocalStorageKeys.examplesOpen], "closed", "closing is remembered")
+		const second = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+		areEqual(second.examplesOpen, false, "a closed sidebar stays closed on the next visit")
+		second.toggleExamplesCommand()
+		areEqual(store[LocalStorageKeys.examplesOpen], "open", "reopening is remembered")
+		const third = await EditorApp.setupApp("title Test\nprintTitle", parsersCode)
+		areEqual(third.examplesOpen, true, "a reopened sidebar starts open")
+	} finally {
+		delete global.localStorage
+	}
+}
+
 module.exports = { testParticles }
 const runTests = (testParticles) => {
 	const tap = require("tap")

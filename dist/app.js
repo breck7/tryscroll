@@ -385,6 +385,7 @@ window.CodeEditorComponent = CodeEditorComponent
 
 
 
+
 class githubTriangleComponent extends AbstractParticleComponentParser {
   githubLink = `https://github.com/breck7/tryscroll`
   toHakonCode() {
@@ -434,6 +435,7 @@ class EditorApp extends AbstractParticleComponentParser {
       EditorHandleComponent,
       ShowcaseComponent,
       TopBarRevealComponent,
+      ExamplesSidebarComponent,
     })
   }
 
@@ -551,6 +553,8 @@ class EditorApp extends AbstractParticleComponentParser {
       setTimeout(() => this.syncLayout(), 50)
     }
 
+    if (this.examplesOpen) this.toggleExamplesCommand(true, { persist: false })
+
     await this.buildMainProgram()
     this.applyTheme()
     this.applyEditorVisibility()
@@ -636,6 +640,60 @@ class EditorApp extends AbstractParticleComponentParser {
     this.syncLayout()
   }
 
+  examplesOpen = false
+
+  // The sidebar opens by default so new visitors see the examples right away.
+  // Closing it is remembered. Phone-width screens always start closed, since there the panel covers the page.
+  get examplesOpenOnStart() {
+    if (this.isNarrow) return false
+    if (typeof localStorage === "undefined") return true
+    return localStorage.getItem(LocalStorageKeys.examplesOpen) !== "closed"
+  }
+
+  get sidebarOffset() {
+    return this.examplesOpen && !this.isNarrow ? SIZES.SIDEBAR_WIDTH : 0
+  }
+
+  toggleExamplesCommand(force, opts = {}) {
+    this.examplesOpen = typeof force === "boolean" ? force : !this.examplesOpen
+    if (opts.persist !== false && !this.isNarrow && typeof localStorage !== "undefined")
+      localStorage.setItem(LocalStorageKeys.examplesOpen, this.examplesOpen ? "open" : "closed")
+    if (this.isNodeJs() || typeof document === "undefined") return
+    // Keep the preview readable: shrink the editor while the sidebar is open, restore it on close.
+    if (!this.isNarrow && this.editorVisible) {
+      if (this.examplesOpen) {
+        this._editorWidthBeforeExamples = this.editor.width
+        const fair = Math.floor((window.innerWidth - SIZES.SIDEBAR_WIDTH) / 2)
+        if (this.editor.width > fair) this.editor.setAtom(1, fair)
+      } else if (this._editorWidthBeforeExamples) {
+        this.editor.setAtom(1, this._editorWidthBeforeExamples)
+        this._editorWidthBeforeExamples = undefined
+      }
+    }
+    document.documentElement.classList.toggle("examples-open", this.examplesOpen)
+    const sidebar = document.getElementById("ExamplesSidebar")
+    if (sidebar) sidebar.setAttribute("aria-hidden", this.examplesOpen ? "false" : "true")
+    const link = document.querySelector(".ExamplesToggle")
+    if (link) {
+      link.classList.toggle("is-active", this.examplesOpen)
+      link.setAttribute("aria-expanded", this.examplesOpen ? "true" : "false")
+    }
+    this.syncLayout()
+  }
+
+  async loadExampleCommand(index) {
+    const example = EXAMPLES[index]
+    if (!example) return
+    this.activeExampleIndex = index
+    if (!this.isNodeJs() && typeof document !== "undefined")
+      document.querySelectorAll(".ExampleItem").forEach((el) => el.classList.toggle("is-active", parseInt(el.dataset.index, 10) === index))
+    if (this.isNarrow) {
+      this.toggleExamplesCommand(false, { persist: false })
+      this.setViewMode("preview")
+    }
+    await this.pasteCodeCommand(example.code)
+  }
+
   log(message) {
     if (this.verbose) console.log(message)
   }
@@ -659,7 +717,7 @@ class EditorApp extends AbstractParticleComponentParser {
 
   get maxEditorWidth() {
     const width = typeof window !== "undefined" ? window.innerWidth : this.windowWidth || 1000
-    return Math.max(SIZES.EDITOR_MIN_WIDTH, width - SIZES.EDITOR_MIN_WIDTH)
+    return Math.max(SIZES.EDITOR_MIN_WIDTH, width - this.sidebarOffset - SIZES.EDITOR_MIN_WIDTH)
   }
 
   clampEditorWidth(size) {
@@ -686,9 +744,13 @@ class EditorApp extends AbstractParticleComponentParser {
     const editorEl = document.querySelector(".CodeEditorComponent")
     const handle = document.querySelector(".EditorHandleComponent")
     const showcase = document.querySelector(".ShowcaseComponent")
-    if (editorEl) editorEl.style.width = width + "px"
-    if (handle) handle.style.left = width + "px"
-    if (showcase) showcase.style.left = width + "px"
+    const offset = this.sidebarOffset
+    if (editorEl) {
+      editorEl.style.width = width + "px"
+      editorEl.style.left = offset + "px"
+    }
+    if (handle) handle.style.left = offset + width + "px"
+    if (showcase) showcase.style.left = offset + width + "px"
     this.editor.setSize()
   }
 
@@ -741,6 +803,7 @@ SIZES.BOTTOM_BAR_HEIGHT = 0
 SIZES.CHROME_HEIGHT = SIZES.TOP_BAR_HEIGHT + SIZES.BOTTOM_BAR_HEIGHT
 SIZES.TITLE_HEIGHT = 20
 SIZES.EDITOR_MIN_WIDTH = 160
+SIZES.SIDEBAR_WIDTH = 300
 
 SIZES.EDITOR_WIDTH = Math.floor(typeof window !== "undefined" ? window.innerWidth / 2 : 400)
 SIZES.RIGHT_BAR_WIDTH = 30
@@ -770,9 +833,11 @@ ${CodeEditorComponent.name} ${editorStartWidth} ${SIZES.CHROME_HEIGHT}
   ${bufferValue.replace(/\n/g, "\n  ")}
 ${EditorHandleComponent.name}
 ${ShowcaseComponent.name}
+${ExamplesSidebarComponent.name}
 ${TopBarRevealComponent.name}`)
 
   const app = new EditorApp(startState.asString)
+  app.examplesOpen = app.examplesOpenOnStart
   await app.initScrollFileEditor(parsersCode)
   app.windowWidth = windowWidth
   app.windowHeight = windowHeight
@@ -868,6 +933,65 @@ window.EditorHandleComponent = EditorHandleComponent
 
 
 
+// The examples live in examples.scroll. npm run build compiles them to dist/examples.js
+// (with buildJs), which defines TryScrollExamples. Edit examples.scroll, not this file.
+const EXAMPLES = TryScrollExamples
+
+const escapeExampleHtml = (str) =>
+  String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c])
+
+class ExamplesSidebarComponent extends AbstractParticleComponentParser {
+  toStumpCode() {
+    return "div\n class ExamplesSidebarComponent\n id ExamplesSidebar"
+  }
+
+  particleComponentDidMount() {
+    this.populate()
+  }
+
+  particleComponentDidUpdate() {
+    this.populate()
+  }
+
+  populate() {
+    if (this.isNodeJs() || typeof document === "undefined") return
+    const el = document.getElementById("ExamplesSidebar")
+    if (!el || el.dataset.ready) return
+    el.dataset.ready = "1"
+    el.setAttribute("aria-label", "Examples")
+    el.setAttribute("aria-hidden", this.root.examplesOpen ? "false" : "true")
+    const items = EXAMPLES.map(
+      (example, index) =>
+        '<li><button type="button" class="ExampleItem" data-index="' +
+        index +
+        '"><span class="ExampleNumber">' +
+        String(index + 1).padStart(2, "0") +
+        '</span><span class="ExampleText"><span class="ExampleTitle">' +
+        escapeExampleHtml(example.title) +
+        '</span><span class="ExampleDescription">' +
+        escapeExampleHtml(example.description) +
+        "</span></span></button></li>",
+    ).join("")
+    el.innerHTML =
+      '<div class="ExamplesHeader"><div><div class="ExamplesHeading">Examples</div><div class="ExamplesSubheading">Click one to load it. Then edit anything.</div></div>' +
+      '<button type="button" class="ExamplesClose" title="Close examples" aria-label="Close examples">&times;</button></div>' +
+      '<ol class="ExamplesList">' +
+      items +
+      "</ol>"
+    el.querySelector(".ExamplesClose").addEventListener("click", () => this.root.toggleExamplesCommand(false))
+    el.querySelectorAll(".ExampleItem").forEach((btn) =>
+      btn.addEventListener("click", () => this.root.loadExampleCommand(parseInt(btn.dataset.index, 10))),
+    )
+  }
+}
+
+window.ExamplesSidebarComponent = ExamplesSidebarComponent
+
+window.EXAMPLES = EXAMPLES
+
+
+
+
 class ExportComponent extends AbstractParticleComponentParser {
   toStumpCode() {
     return `div
@@ -875,9 +999,10 @@ class ExportComponent extends AbstractParticleComponentParser {
  a Format
   clickCommand formatScrollCommand
  span  | 
- a Tutorial
-  target _blank
-  href index.html#${encodeURIComponent("url https://scroll.surf/tutorial.scroll")}
+ a Examples
+  class ExamplesToggle
+  title Show examples
+  clickCommand toggleExamplesCommand
  span  | 
  a Reset
   clickCommand resetCommand
@@ -887,6 +1012,10 @@ class ExportComponent extends AbstractParticleComponentParser {
  span  | 
  a Download Output
   clickCommand downloadOutputCommand`
+  }
+
+  toggleExamplesCommand() {
+    this.root.toggleExamplesCommand()
   }
 
   resetCommand() {
@@ -2538,6 +2667,7 @@ LocalStorageKeys.editorStartWidth = "editorStartWidth"
 LocalStorageKeys.theme = "tryscroll-theme"
 LocalStorageKeys.editorVisible = "tryscroll-editorVisible"
 LocalStorageKeys.topBarVisible = "tryscroll-topBarVisible"
+LocalStorageKeys.examplesOpen = "tryscroll-examplesOpen"
 LocalStorageKeys.datasetPrefix = "tryscroll-data-"
 LocalStorageKeys.filePrefix = "tryscroll-file-"
 

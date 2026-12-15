@@ -1,0 +1,49 @@
+// Parsers for examples.scroll, the examples in the Try Scroll sidebar.
+// "npm run build" runs "scroll build examples.scroll", and buildJs at the
+// top writes dist/examples.js, which the Examples sidebar reads.
+// Each example's source is copied verbatim from the raw text, so blank
+// lines and deeper indentation inside a source block are kept as written.
+
+tryExampleDescriptionParser
+ cue description
+ catchAllAtomType stringAtom
+tryExampleSourceLineParser
+ catchAllAtomType stringAtom
+ catchAllParser tryExampleSourceLineParser
+tryExampleSourceParser
+ cue source
+ atoms cueAtom
+ catchAllParser tryExampleSourceLineParser
+tryExampleParser
+ description A Try Scroll example: a title, a one-line description and its Scroll source.
+ cue example
+ extends abstractScrollParser
+ catchAllAtomType stringAtom
+ inScope tryExampleDescriptionParser tryExampleSourceParser
+ javascript
+  buildHtml() {
+   return ""
+  }
+  buildTxt() {
+   return ""
+  }
+  get exampleSource() {
+   const lines = this.root.toString().split("\n")
+   let i = this.lineNumber
+   while (i < lines.length && lines[i] !== " source") i++
+   const body = []
+   for (i = i + 1; i < lines.length; i++) {
+    const line = lines[i]
+    if (line !== "" && !line.startsWith("  ")) break
+    body.push(line.slice(2))
+   }
+   while (body.length && body[body.length - 1].trim() === "") body.pop()
+   return body.join("\n") + "\n"
+  }
+  buildJs() {
+   const title = this.content
+   const description = this.get("description")
+   const code = this.exampleSource
+   if (!title || !description || !code.trim()) throw new Error("Example on line " + this.lineNumber + " needs a title, a description and a source block")
+   return "TryScrollExamples.push(" + JSON.stringify({ title, description, code }) + ")"
+  }

@@ -7,9 +7,10 @@ class ExportComponent extends AbstractParticleComponentParser {
  a Format
   clickCommand formatScrollCommand
  span  | 
- a Tutorial
-  target _blank
-  href index.html#${encodeURIComponent("url https://scroll.surf/tutorial.scroll")}
+ a Examples
+  class ExamplesToggle
+  title Show examples
+  clickCommand toggleExamplesCommand
  span  | 
  a Reset
   clickCommand resetCommand
@@ -19,6 +20,10 @@ class ExportComponent extends AbstractParticleComponentParser {
  span  | 
  a Download Output
   clickCommand downloadOutputCommand`
+  }
+
+  toggleExamplesCommand() {
+    this.root.toggleExamplesCommand()
   }
 
   resetCommand() {
