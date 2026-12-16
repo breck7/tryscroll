@@ -2,7 +2,7 @@ const { AbstractParticleComponentParser } = require("scrollsdk/products/Particle
 
 class EditorHandleComponent extends AbstractParticleComponentParser {
   get left() {
-    return this.root.editor.width
+    return this.root.sidebarOffset + this.root.editor.width
   }
 
   makeDraggable() {
