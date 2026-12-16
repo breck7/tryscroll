@@ -3,6 +3,9 @@ title Try Scroll - a language for scientists of all ages
 description Scroll is an extendible language for writing and thought.
 favicon favicon.svg
 openGraphImage https://try.scroll.surf/public/og.png
+baseUrl https://try.scroll.surf/
+twitter @breckyunits
+twitterPlayerMetaTags
 metaTags
 
 inlineCss public/codeMirror.css public/app.css
